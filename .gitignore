@@ -1,0 +1,7 @@
+/CLAUDE.md
+/.claude/settings.local.json
+
+# Run output and local settings
+/results/
+.env
+.env.*
