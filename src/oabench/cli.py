@@ -43,13 +43,13 @@ def main(argv=None) -> int:
         c = sub.add_parser(name, help=text)
         c.add_argument("data", type=Path)
         c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
-        c.add_argument("--workers", type=int, default=8)
+        c.add_argument("--workers", type=int, default=16, help="parallel requests")
     r = sub.add_parser("run", help="full local run: deploy, load, check, search, speed, stop and wipe")
     r.add_argument("data", type=Path)
     r.add_argument("--run", type=Path, required=True, help="new, empty run folder")
     r.add_argument("--settings", default="defaults")
     r.add_argument("--port", type=int, default=8090)
-    r.add_argument("--workers", type=int, default=8, help="load workers")
+    r.add_argument("--workers", type=int, default=16, help="load workers")
     r.add_argument("--speed-seconds", type=int, default=30)
     r.add_argument("--keep", action="store_true", help="leave the deployment running")
     d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
@@ -98,8 +98,8 @@ def main(argv=None) -> int:
             return 0 if full["result"] == "PASS" else 1
         if a.cmd == "search":
             from . import search
-            full = search.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
-                                  workers=a.workers)
+            # Latency here is measured at a fixed, low concurrency; the speed command covers higher ones.
+            full = search.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"))
             print(json.dumps({k: full[k] for k in ("result", "calls", "elapsed_s", "auth_overhead", "paths")}, indent=2,
                              sort_keys=True))
             return 0 if full["result"] == "PASS" else 1

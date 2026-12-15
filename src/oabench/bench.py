@@ -25,7 +25,6 @@ def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int 
             ld = engine.load(data, run_dir, url, workers)
         ld["resources"] = sampler.summary()
         (run_dir / "load.json").write_text(json.dumps(ld, indent=2, sort_keys=True) + "\n")
-        time.sleep(engine.VERSION_PAUSE_S)
         log("check")
         ck = engine.check(data, run_dir, url, user_password, workers=workers)
         log("search")

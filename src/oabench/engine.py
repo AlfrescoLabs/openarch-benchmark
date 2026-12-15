@@ -12,7 +12,8 @@ The corpus root "/" becomes the folder /oabench-<profile>-<size>-s<seed>. Each d
 first version as the file and as the full text, and its vectors as the Parquet child _e_<embedding type>. A later
 version replaces the file, the full text and the vectors.
 
-Load in two phases: every document with its first version, a pause, then the later versions. The pause is needed:
+Load in two phases: every document with its first version, a wait until the vector index holds all of them, then
+the later versions, and a second wait. The wait is needed:
 when the vectors of a document are replaced while the engine still indexes the first ones, the old vectors stay in
 the index (seen live on 1.0.959 with no pause; none with a pause of 2 s or more).
 """
@@ -37,7 +38,6 @@ from .embed import DEFAULT_MODEL, Vectors, slug
 from .oracle import Oracle, _rows
 
 EVERYONE_ID = "__Everyone__"
-VERSION_PAUSE_S = 5
 MIXIN = "SysHasEmbeddings"
 PARQUET_SCHEMA = pa.schema([
     ("id", pa.string()), ("type", pa.string()), ("vector", pa.list_(pa.float64())),
@@ -132,7 +132,7 @@ def parquet(typ: str, rows: list[dict]) -> bytes:
     return buf.getvalue()
 
 
-def load(data: Path, run: Path, base: str, workers: int = 8, model: str = DEFAULT_MODEL) -> dict:
+def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAULT_MODEL) -> dict:
     data, run = Path(data), Path(run)
     manifest = json.loads((data / "manifest.json").read_text())
     vectors = Vectors(data, model)  # refuses vectors of another corpus or model, or with a bad checksum
@@ -206,12 +206,14 @@ def load(data: Path, run: Path, base: str, workers: int = 8, model: str = DEFAUL
         for k, doc_id, child_id in pool.map(make_doc, docs):
             ids[k], children[k] = doc_id, child_id
     timings["documents_s"] = round(time.monotonic() - t, 1)
-    time.sleep(VERSION_PAUSE_S)
+    # Wait until the first vectors are indexed: replacing them earlier leaves the old ones in the index.
+    settle_first = wait_vectors(data, run, "first", ids, by_version)
     t = time.monotonic()
     later = [d for d in docs if len(d["versions"]) > 1]
     with ThreadPoolExecutor(workers) as pool:
         updates = sum(pool.map(new_versions, later))
     timings["new_versions_s"] = round(time.monotonic() - t, 1)
+    settle_latest = wait_vectors(data, run, "latest", ids, by_version)
     versions = len(docs) + updates
 
     t = time.monotonic()
@@ -225,8 +227,11 @@ def load(data: Path, run: Path, base: str, workers: int = 8, model: str = DEFAUL
         "root": f"/{root_name}", "workers": workers, "embedding_type": typ,
         "counts": {"folders": len(folders), "documents": len(docs), "versions": versions, "chunks": len(vectors.rows)},
         "timings": timings,
+        "vectors_settle": {"after_first_versions": settle_first, "after_new_versions": settle_latest},
         "documents_per_s": round(len(docs) / max(timings["documents_s"], 0.1), 1),
         "new_versions_per_s": round(updates / max(timings["new_versions_s"], 0.1), 1),
+        # Until every first-version vector is searchable: the write time plus the indexing lag after it.
+        "documents_per_s_searchable": round(len(docs) / max(timings["documents_s"] + settle_first["wait_s"], 0.1), 1),
     }
     (run / "load.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
@@ -272,12 +277,14 @@ def check(data: Path, run: Path, base: str, user_password: str, per_kind: int = 
     return report
 
 
-def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200", model: str = DEFAULT_MODEL) -> dict:
-    """Compares the vectors per document in the OpenSearch index with the chunks of its latest version. Reads
-    OpenSearch directly, as an integrity check of the index (not a search result)."""
+def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200", model: str = DEFAULT_MODEL,
+                 version: str = "latest", nodes: dict | None = None, by_version: dict | None = None) -> dict:
+    """Compares the vectors per document in the OpenSearch index with the chunks of its latest (or first) version.
+    Reads OpenSearch directly, as an integrity check of the index (not a search result)."""
     data, run = Path(data), Path(run)
-    nodes = {r["id"]: r["node"] for r in _rows(run / "nodes.jsonl")}
-    by_version = Vectors(data, model).by_version()
+    nodes = nodes or {r["id"]: r["node"] for r in _rows(run / "nodes.jsonl")}
+    by_version = by_version or Vectors(data, model).by_version()
+    pick = -1 if version == "latest" else 0
     body = json.dumps({"size": 0, "aggs": {"d": {"terms": {"field": "sysembed_docId", "size": 1_000_000}}}}).encode()
     req = urllib.request.Request(f"{opensearch}/nuxeo_embeddings/_search", data=body,
                                  headers={"Content-Type": "application/json"})
@@ -285,7 +292,7 @@ def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200
         have = {b["key"]: b["doc_count"] for b in json.load(resp)["aggregations"]["d"]["buckets"]}
     extra, missing = [], []
     for d in _rows(data / "tree/documents.jsonl"):
-        want = len(by_version[(d["id"], d["versions"][-1]["label"])])
+        want = len(by_version[(d["id"], d["versions"][pick]["label"])])
         got = have.get(nodes[d["id"]], 0)
         if got > want:
             extra.append({"doc": d["id"], "vectors": got, "expected": want, "versions": len(d["versions"])})
@@ -293,3 +300,17 @@ def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200
             missing.append({"doc": d["id"], "vectors": got, "expected": want})
     return {"documents_with_extra_vectors": len(extra), "documents_with_missing_vectors": len(missing),
             "extra": extra[:50], "missing": missing[:50]}
+
+
+def wait_vectors(data: Path, run: Path, version: str, nodes: dict, by_version: dict, timeout_s: int = 1800,
+                 every_s: float = 2.0) -> dict:
+    """Polls the vector index until no document misses vectors of the given version. Returns the wait and the
+    final state; documents with extra vectors are reported, not waited for (they do not go away)."""
+    started = time.monotonic()
+    while True:
+        state = vector_index(data, run, version=version, nodes=nodes, by_version=by_version)
+        if not state["documents_with_missing_vectors"] or time.monotonic() - started > timeout_s:
+            break
+        time.sleep(every_s)
+    return {"wait_s": round(time.monotonic() - started, 1),
+            "missing": state["documents_with_missing_vectors"], "extra": state["documents_with_extra_vectors"]}
