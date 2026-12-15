@@ -11,6 +11,10 @@ Mapping of the permission world:
 The corpus root "/" becomes the folder /oabench-<profile>-<size>-s<seed>. Each document is a SysFile: the text of its
 first version as the file and as the full text, and its vectors as the Parquet child _e_<embedding type>. A later
 version replaces the file, the full text and the vectors.
+
+Load in two phases: every document with its first version, a pause, then the later versions. The pause is needed:
+when the vectors of a document are replaced while the engine still indexes the first ones, the old vectors stay in
+the index (seen live on 1.0.959 with no pause; none with a pause of 2 s or more).
 """
 
 import base64
@@ -33,6 +37,7 @@ from .embed import DEFAULT_MODEL, Vectors, slug
 from .oracle import Oracle, _rows
 
 EVERYONE_ID = "__Everyone__"
+VERSION_PAUSE_S = 5
 MIXIN = "SysHasEmbeddings"
 PARQUET_SCHEMA = pa.schema([
     ("id", pa.string()), ("type", pa.string()), ("vector", pa.list_(pa.float64())),
@@ -170,6 +175,8 @@ def load(data: Path, run: Path, base: str, workers: int = 8, model: str = DEFAUL
                         "location": json.dumps({"start": r["start"], "end": r["end"]})})
         return out
 
+    children: dict[str, str] = {}
+
     def make_doc(d):
         first = d["versions"][0]
         blob = client.upload(d["name"], "text/plain", first["text"].encode("ascii"))
@@ -182,21 +189,30 @@ def load(data: Path, run: Path, base: str, workers: int = 8, model: str = DEFAUL
                             parquet(typ, rows_for(d["id"], first["label"], first["text"])))
         child = client.create(doc["sys_id"], {"sys_primaryType": "SysEmbeddings", "sys_name": f"_e_{typ}",
                                               "sys_title": "Embeddings", "sysemb_embeddings": {"uploadId": emb}})
+        return d["id"], doc["sys_id"], child["sys_id"]
+
+    def new_versions(d):
         for v in d["versions"][1:]:
             blob = client.upload(d["name"], "text/plain", v["text"].encode("ascii"))
-            client.update(doc["sys_id"], {"sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": v["text"]})
+            client.update(ids[d["id"]], {"sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": v["text"]})
             emb = client.upload("embeddings.parquet", "application/x-parquet",
                                 parquet(typ, rows_for(d["id"], v["label"], v["text"])))
-            client.update(child["sys_id"], {"sysemb_embeddings": {"uploadId": emb}})
-        return d["id"], doc["sys_id"], len(d["versions"])
+            client.update(children[d["id"]], {"sysemb_embeddings": {"uploadId": emb}})
+        return len(d["versions"]) - 1
 
     t = time.monotonic()
     docs = list(_rows(data / "tree/documents.jsonl"))
     with ThreadPoolExecutor(workers) as pool:
-        results = list(pool.map(make_doc, docs))
+        for k, doc_id, child_id in pool.map(make_doc, docs):
+            ids[k], children[k] = doc_id, child_id
     timings["documents_s"] = round(time.monotonic() - t, 1)
-    ids.update((k, v) for k, v, _ in results)
-    versions = sum(n for _, _, n in results)
+    time.sleep(VERSION_PAUSE_S)
+    t = time.monotonic()
+    later = [d for d in docs if len(d["versions"]) > 1]
+    with ThreadPoolExecutor(workers) as pool:
+        updates = sum(pool.map(new_versions, later))
+    timings["new_versions_s"] = round(time.monotonic() - t, 1)
+    versions = len(docs) + updates
 
     t = time.monotonic()
     client.call("GET", "/api/query/waitForFullTextSearchIndexing")
@@ -210,7 +226,7 @@ def load(data: Path, run: Path, base: str, workers: int = 8, model: str = DEFAUL
         "counts": {"folders": len(folders), "documents": len(docs), "versions": versions, "chunks": len(vectors.rows)},
         "timings": timings,
         "documents_per_s": round(len(docs) / max(timings["documents_s"], 0.1), 1),
-        "versions_per_s": round(versions / max(timings["documents_s"], 0.1), 1),
+        "new_versions_per_s": round(updates / max(timings["new_versions_s"], 0.1), 1),
     }
     (run / "load.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
@@ -249,8 +265,31 @@ def check(data: Path, run: Path, base: str, user_password: str, per_kind: int = 
         results = list(pool.map(probe, pairs))
     mismatches = [{"kind": k, "doc": d, "user": u, "engine": a, "oracle": o, "http": c}
                   for k, d, u, a, o, c in results if a != o]
-    report = {"pairs": len(results), "mismatches": mismatches,
+    report = {"pairs": len(results), "mismatches": mismatches, "vector_index": vector_index(data, run),
               "denied_status": sorted({c for *_, a, o, c in results if not a}),
               "per_kind": {k: sum(1 for r in results if r[0] == k) for k in sorted(by_kind)}}
     (run / "check.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
+
+
+def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200", model: str = DEFAULT_MODEL) -> dict:
+    """Compares the vectors per document in the OpenSearch index with the chunks of its latest version. Reads
+    OpenSearch directly, as an integrity check of the index (not a search result)."""
+    data, run = Path(data), Path(run)
+    nodes = {r["id"]: r["node"] for r in _rows(run / "nodes.jsonl")}
+    by_version = Vectors(data, model).by_version()
+    body = json.dumps({"size": 0, "aggs": {"d": {"terms": {"field": "sysembed_docId", "size": 1_000_000}}}}).encode()
+    req = urllib.request.Request(f"{opensearch}/nuxeo_embeddings/_search", data=body,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        have = {b["key"]: b["doc_count"] for b in json.load(resp)["aggregations"]["d"]["buckets"]}
+    extra, missing = [], []
+    for d in _rows(data / "tree/documents.jsonl"):
+        want = len(by_version[(d["id"], d["versions"][-1]["label"])])
+        got = have.get(nodes[d["id"]], 0)
+        if got > want:
+            extra.append({"doc": d["id"], "vectors": got, "expected": want, "versions": len(d["versions"])})
+        elif got < want:
+            missing.append({"doc": d["id"], "vectors": got, "expected": want})
+    return {"documents_with_extra_vectors": len(extra), "documents_with_missing_vectors": len(missing),
+            "extra": extra[:50], "missing": missing[:50]}

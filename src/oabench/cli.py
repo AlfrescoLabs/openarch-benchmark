@@ -38,11 +38,20 @@ def main(argv=None) -> int:
     ec.add_argument("--url", default="http://localhost:12434/engines/v1")
     for name, text in (("load", "load a corpus with its embeddings into Hyland OpenArch"),
                        ("check", "check a sample of document reads against the oracle"),
-                       ("search", "permission correctness, quality and latency of every search path")):
+                       ("search", "permission correctness, quality and latency of every search path"),
+                       ("speed", "search throughput and latency at 1, 8 and 32 concurrent users, and resources")):
         c = sub.add_parser(name, help=text)
         c.add_argument("data", type=Path)
         c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
         c.add_argument("--workers", type=int, default=8)
+    r = sub.add_parser("run", help="full local run: deploy, load, check, search, speed, stop and wipe")
+    r.add_argument("data", type=Path)
+    r.add_argument("--run", type=Path, required=True, help="new, empty run folder")
+    r.add_argument("--settings", default="defaults")
+    r.add_argument("--port", type=int, default=8090)
+    r.add_argument("--workers", type=int, default=8, help="load workers")
+    r.add_argument("--speed-seconds", type=int, default=30)
+    r.add_argument("--keep", action="store_true", help="leave the deployment running")
     d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
     dsub = d.add_subparsers(dest="action", required=True)
     du = dsub.add_parser("up", help="write the users file and start the deployment")
@@ -72,9 +81,21 @@ def main(argv=None) -> int:
         print(json.dumps(report, indent=2))
         ok = report["min_cosine"] >= 0.9999 and report["model_digest_now"] == report["model_digest_stored"]
         return 0 if ok else 1
-    if a.cmd in ("load", "check", "search"):
+    if a.cmd == "run":
+        from . import bench
+        summary = bench.run(a.data, a.run, a.settings, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
+                            a.port, a.workers, a.speed_seconds, a.keep,
+                            log=lambda m: print(m, file=sys.stderr, flush=True))
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0 if summary["result"] == "PASS" else 1
+    if a.cmd in ("load", "check", "search", "speed"):
         from . import engine
         url = json.loads((a.run / "deployment.json").read_text())["engine_url"]
+        if a.cmd == "speed":
+            from . import speed
+            full = speed.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"))
+            print(json.dumps({k: full[k] for k in ("result", "levels", "index_sizes")}, indent=2, sort_keys=True))
+            return 0 if full["result"] == "PASS" else 1
         if a.cmd == "search":
             from . import search
             full = search.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
@@ -87,9 +108,14 @@ def main(argv=None) -> int:
         else:
             full = engine.check(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
                                 workers=a.workers)
-            report = {**full, "mismatches": len(full["mismatches"])}
+            vi = full["vector_index"]
+            report = {**full, "mismatches": len(full["mismatches"]),
+                      "vector_index": {k: vi[k] for k in ("documents_with_extra_vectors",
+                                                          "documents_with_missing_vectors")}}
         print(json.dumps(report, indent=2, sort_keys=True))
-        return 0 if a.cmd == "load" or not report["mismatches"] else 1
+        if a.cmd == "load":
+            return 0
+        return 0 if not report["mismatches"] and not any(report["vector_index"].values()) else 1
     if a.cmd == "deploy":
         from . import deploy
         if a.action == "up":

@@ -1,0 +1,58 @@
+"""One full local run: start a fresh deployment, load, check, search, speed, stop and wipe.
+
+Every step writes its own report into the run folder; summary.json collects the headline numbers.
+"""
+
+import json
+import time
+from pathlib import Path
+
+from . import deploy, engine, search, speed
+
+
+def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int = 8090, workers: int = 8,
+        speed_seconds: int = 30, keep: bool = False, log=print) -> dict:
+    data, run_dir = Path(data), Path(run_dir)
+    if run_dir.exists() and any(run_dir.iterdir()):
+        raise RuntimeError(f"{run_dir} is not empty; use a new run folder")
+    started = time.monotonic()
+    log(f"deploy up ({settings})")
+    dep = deploy.up(data, run_dir, settings, port, user_password)
+    url = dep["engine_url"]
+    try:
+        log("load")
+        with speed.Sampler() as sampler:
+            ld = engine.load(data, run_dir, url, workers)
+        ld["resources"] = sampler.summary()
+        (run_dir / "load.json").write_text(json.dumps(ld, indent=2, sort_keys=True) + "\n")
+        time.sleep(engine.VERSION_PAUSE_S)
+        log("check")
+        ck = engine.check(data, run_dir, url, user_password, workers=workers)
+        log("search")
+        se = search.measure(data, run_dir, url, user_password)
+        log("speed")
+        sp = speed.measure(data, run_dir, url, user_password, seconds=speed_seconds)
+    finally:
+        if not keep:
+            log("deploy down --wipe")
+            deploy.down(run_dir, wipe=True)
+    summary = {
+        "settings": settings, "corpus": json.loads((data / "manifest.json").read_text())["counts"],
+        "start_s": dep["start_s"],
+        "load": {k: ld[k] for k in ("timings", "documents_per_s", "new_versions_per_s")},
+        "load_resources": ld["resources"],
+        "check": {"pairs": ck["pairs"], "mismatches": len(ck["mismatches"]),
+                  **{k: ck["vector_index"][k] for k in ("documents_with_extra_vectors",
+                                                       "documents_with_missing_vectors")}},
+        "search": {p: {"leaks": v["leaks"], "misses": v["misses"], "private": v["private"],
+                       "quality_readers": v["quality_readers"], "latency": v["latency"]}
+                   for p, v in se["paths"].items()},
+        "auth_overhead": se["auth_overhead"],
+        "speed": {lv: {k: v[k] for k in ("per_s", "p50_ms", "p95_ms", "p99_ms", "resources")}
+                  for lv, v in sp["levels"].items()},
+        "index_sizes": sp["index_sizes"],
+        "result": "PASS" if (se["result"] == sp["result"] == "PASS" and not ck["mismatches"]) else "FAIL",
+        "total_s": round(time.monotonic() - started, 1),
+    }
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    return summary

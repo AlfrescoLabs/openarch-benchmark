@@ -29,6 +29,7 @@ ADMIN_GROUP = "administrators"
 ID_NAMESPACE = uuid.UUID("8f0e2a5c-3b7d-4c1e-9a6f-0d2b4e6c8a1f")
 # bcrypt cost of the users file: 10, the default of the CLI for OpenArch (Go) and of Spring's BCryptPasswordEncoder.
 # The engine checks the hash on every request with Basic auth, so this value is part of every API latency.
+# A settings file can set BCRYPT_COST for an experiment.
 BCRYPT_COST = 10
 
 
@@ -41,7 +42,7 @@ def _quote(text: str) -> str:
     return json.dumps(text)  # a JSON string is a valid YAML scalar
 
 
-def users_file(data: Path, run: Path, user_password: str) -> str:
+def users_file(data: Path, run: Path, user_password: str, cost: int = BCRYPT_COST) -> str:
     """Writes run/users.yml and run/admin.secret. Returns the administrator password."""
     users = [u["name"] for u in _rows(data / "world/users.jsonl")]
     displays = {u["name"]: u["display"] for u in _rows(data / "world/users.jsonl")}
@@ -55,9 +56,9 @@ def users_file(data: Path, run: Path, user_password: str) -> str:
             member_of[users[i]].append(g)
 
     admin_password = secrets.token_urlsafe(24)
-    admin_hash = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt(BCRYPT_COST)).decode()
+    admin_hash = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt(cost)).decode()
     # One hash for every test user: they share one password.
-    user_hash = bcrypt.hashpw(user_password.encode(), bcrypt.gensalt(BCRYPT_COST)).decode()
+    user_hash = bcrypt.hashpw(user_password.encode(), bcrypt.gensalt(cost)).decode()
 
     lines = ["administratorsGroups:", f"  - {ADMIN_GROUP}", "groups:"]
     for g in [ADMIN_GROUP, *sorted(groups)]:
@@ -89,11 +90,16 @@ def admin_password(run: Path) -> str:
     return (run / "admin.secret").read_text().strip()
 
 
+def settings_path(settings: str) -> Path:
+    """deploy/settings/<name>.env, or deploy/settings/experiments/<name>.env for one-change experiments."""
+    for path in (DEPLOY / "settings" / f"{settings}.env", DEPLOY / "settings" / "experiments" / f"{settings}.env"):
+        if path.exists():
+            return path
+    raise ValueError(f"no settings file {settings}.env in deploy/settings or deploy/settings/experiments")
+
+
 def _env_files(settings: str) -> list[str]:
-    path = DEPLOY / "settings" / f"{settings}.env"
-    if not path.exists():
-        raise ValueError(f"no settings file {path}")
-    return ["--env-file", str(DEPLOY / "versions.env"), "--env-file", str(path)]
+    return ["--env-file", str(DEPLOY / "versions.env"), "--env-file", str(settings_path(settings))]
 
 
 def _compose(settings: str, run: Path, port: int, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -115,17 +121,23 @@ def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> d
     run = Path(run)
     if _compose(settings, run, port, "ps", "-q", check=False).stdout.strip():
         raise RuntimeError(f"project {PROJECT} is running; stop it with 'oabench deploy down' first")
-    users_file(Path(data), run, user_password)
+    values = _read_env(settings_path(settings))
+    cost = int(values.get("BCRYPT_COST") or BCRYPT_COST)
+    users_file(Path(data), run, user_password, cost)
     started = time.monotonic()
     result = _compose(settings, run, port, "up", "-d", "--wait", check=False)
     if result.returncode != 0:
         raise RuntimeError(f"docker compose up failed:\n{result.stderr[-2000:]}")
+    applied = {}
+    if values.get("OPENSEARCH_REFRESH_INTERVAL"):
+        applied["refresh_interval"] = _refresh_interval(values["OPENSEARCH_REFRESH_INTERVAL"])
     info = json.loads(subprocess.run(["docker", "info", "--format", "{{json .}}"], capture_output=True,
                                      text=True, check=True).stdout)
     report = {
         "settings": settings,
-        "bcrypt_cost": BCRYPT_COST,
-        "settings_values": _read_env(DEPLOY / "settings" / f"{settings}.env"),
+        "bcrypt_cost": cost,
+        "settings_values": values,
+        "applied_after_start": applied,
         "images": _read_env(DEPLOY / "versions.env"),
         "corpus": json.loads((Path(data) / "manifest.json").read_text())["sha256"],
         "engine_url": f"http://127.0.0.1:{port}",
@@ -136,6 +148,18 @@ def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> d
     }
     (run / "deployment.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
+
+
+def _refresh_interval(value: str, opensearch: str = "http://127.0.0.1:9200") -> dict:
+    """Sets index.refresh_interval on the engine indices (they exist once the engine is healthy) and reads it back."""
+    import urllib.request
+    body = json.dumps({"index": {"refresh_interval": value}}).encode()
+    req = urllib.request.Request(f"{opensearch}/nuxeo,nuxeo_embeddings/_settings", data=body, method="PUT",
+                                 headers={"Content-Type": "application/json"})
+    urllib.request.urlopen(req, timeout=60).read()
+    url = f"{opensearch}/nuxeo,nuxeo_embeddings/_settings?filter_path=*.settings.index.refresh_interval"
+    with urllib.request.urlopen(url, timeout=60) as resp:
+        return {k: v["settings"]["index"]["refresh_interval"] for k, v in json.load(resp).items()}
 
 
 def down(run: Path, wipe: bool) -> None:
