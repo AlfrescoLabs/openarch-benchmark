@@ -90,7 +90,7 @@ def index_sizes(opensearch: str = "http://127.0.0.1:9200") -> dict:
 
 
 def measure(data: Path, run: Path, base: str, user_password: str, seconds: int = 30,
-            levels: tuple[int, ...] = LEVELS) -> dict:
+            levels: tuple[int, ...] = LEVELS, out: str = "speed.json") -> dict:
     data, run = Path(data), Path(run)
     oracle = Oracle(data)
     searcher = Searcher(data, run, base)
@@ -143,5 +143,5 @@ def measure(data: Path, run: Path, base: str, user_password: str, seconds: int =
             }
     report["index_sizes"] = index_sizes()
     report["result"] = "FAIL" if report["leaks"] else "PASS"
-    (run / "speed.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report

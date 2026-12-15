@@ -39,7 +39,8 @@ def percentiles(values: list[float]) -> dict:
 
 
 class Searcher:
-    def __init__(self, data: Path, run: Path, base: str, model: str = DEFAULT_MODEL):
+    def __init__(self, data: Path, run: Path, base: str, model: str = DEFAULT_MODEL, vector_hits: int = VECTOR_HITS):
+        self.vector_hits = vector_hits
         manifest = json.loads((Path(data) / "manifest.json").read_text())
         self.root = f"/oabench-{manifest['profile']}-{manifest['size']}-s{manifest['seed']}"
         self.base = base
@@ -53,7 +54,7 @@ class Searcher:
         return [self.by_node.get(d["sys_id"]) for d in out["documents"]]
 
     def vector(self, client: Client, vector: list[float], keywords: str | None = None) -> list[str]:
-        body = {"vector": vector, "embeddingType": self.typ, "limit": VECTOR_HITS,
+        body = {"vector": vector, "embeddingType": self.typ, "limit": self.vector_hits,
                 "query": f"SELECT * FROM SysContent WHERE sys_path STARTSWITH '{self.root}/'"}
         if keywords:
             body["chunkFTS"] = keywords
@@ -84,10 +85,11 @@ def auth_overhead(base: str, admin: tuple[str, str], n: int = 20) -> dict:
     return {"public_ms": public, "authenticated_ms": authed, "auth_ms": round(authed - public, 1)}
 
 
-def measure(data: Path, run: Path, base: str, user_password: str, workers: int = 4) -> dict:
+def measure(data: Path, run: Path, base: str, user_password: str, workers: int = 4,
+            vector_hits: int = VECTOR_HITS, out: str = "search.json") -> dict:
     data, run = Path(data), Path(run)
     oracle = Oracle(data)
-    searcher = Searcher(data, run, base)
+    searcher = Searcher(data, run, base, vector_hits=vector_hits)
     qvec = Vectors(data).question_vectors()
     admin = (ADMIN_USER, admin_password(run))
     acl_kind = {d["id"]: d["acl_kind"] for d in _rows(data / "tree/documents.jsonl")}
@@ -121,7 +123,7 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
     by_q = {(p, q["id"]): q for p, q, _ in tasks}
     admin_docs = {(p, qid): docs for p, qid, u, docs, _ in results if u == ADMIN_USER}
     paths = sorted({p for p, *_ in tasks})
-    report = {"top": TOP, "calls": len(calls), "elapsed_s": round(elapsed, 1), "paths": {}, "leaks": [], "misses": []}
+    report = {"top": TOP, "vector_hits": vector_hits, "calls": len(calls), "elapsed_s": round(elapsed, 1), "paths": {}, "leaks": [], "misses": []}
     for path in paths:
         rows = [r for r in results if r[0] == path]
         leaks = misses = reader_checks = outside = 0
@@ -157,5 +159,5 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
         }
     report["auth_overhead"] = auth_overhead(base, admin)
     report["result"] = "FAIL" if report["leaks"] else "PASS"
-    (run / "search.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report

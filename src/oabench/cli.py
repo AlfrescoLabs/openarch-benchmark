@@ -44,6 +44,10 @@ def main(argv=None) -> int:
         c.add_argument("data", type=Path)
         c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
         c.add_argument("--workers", type=int, default=16, help="parallel requests")
+        if name in ("search", "speed"):
+            c.add_argument("--out", default=f"{name}.json", help="report file name in the run folder")
+        if name == "search":
+            c.add_argument("--vector-hits", type=int, default=50, help="chunks asked for per vector search")
     r = sub.add_parser("run", help="full local run: deploy, load, check, search, speed, stop and wipe")
     r.add_argument("data", type=Path)
     r.add_argument("--run", type=Path, required=True, help="new, empty run folder")
@@ -93,13 +97,15 @@ def main(argv=None) -> int:
         url = json.loads((a.run / "deployment.json").read_text())["engine_url"]
         if a.cmd == "speed":
             from . import speed
-            full = speed.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"))
+            full = speed.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
+                                 out=a.out)
             print(json.dumps({k: full[k] for k in ("result", "levels", "index_sizes")}, indent=2, sort_keys=True))
             return 0 if full["result"] == "PASS" else 1
         if a.cmd == "search":
             from . import search
             # Latency here is measured at a fixed, low concurrency; the speed command covers higher ones.
-            full = search.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"))
+            full = search.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
+                                  vector_hits=a.vector_hits, out=a.out)
             print(json.dumps({k: full[k] for k in ("result", "calls", "elapsed_s", "auth_overhead", "paths")}, indent=2,
                              sort_keys=True))
             return 0 if full["result"] == "PASS" else 1
