@@ -68,6 +68,15 @@ uv run oabench deploy down --run results/run1 --wipe                            
 
 `up` writes the users file of the engine from the corpus (with one administrator, whose password goes to `results/run1/admin.secret`), starts the engine, MongoDB and OpenSearch, and waits until they are healthy. `deployment.json` in the run folder records the images, the settings and the machine.
 
+## Load and check
+
+```bash
+uv run oabench load data/engine-10k-s42 --run results/run1    # needs 'deploy up' and 'embed' first
+uv run oabench check data/engine-10k-s42 --run results/run1   # sample of reads as users and admin vs the oracle
+```
+
+`load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the time and rate in `load.json`. It refuses vectors that do not match the corpus or the model.
+
 ## How it works
 
 ```mermaid

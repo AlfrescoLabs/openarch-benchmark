@@ -35,6 +35,12 @@ def main(argv=None) -> int:
     ec.add_argument("data", type=Path)
     ec.add_argument("--model", default="ai/mxbai-embed-large")
     ec.add_argument("--url", default="http://localhost:12434/engines/v1")
+    for name, text in (("load", "load a corpus with its embeddings into Hyland OpenArch"),
+                       ("check", "check a sample of document reads against the oracle")):
+        c = sub.add_parser(name, help=text)
+        c.add_argument("data", type=Path)
+        c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
+        c.add_argument("--workers", type=int, default=8)
     d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
     dsub = d.add_subparsers(dest="action", required=True)
     du = dsub.add_parser("up", help="write the users file and start the deployment")
@@ -59,6 +65,17 @@ def main(argv=None) -> int:
         print(json.dumps(report, indent=2))
         ok = report["min_cosine"] >= 0.9999 and report["model_digest_now"] == report["model_digest_stored"]
         return 0 if ok else 1
+    if a.cmd in ("load", "check"):
+        from . import engine
+        url = json.loads((a.run / "deployment.json").read_text())["engine_url"]
+        if a.cmd == "load":
+            report = engine.load(a.data, a.run, url, a.workers)
+        else:
+            full = engine.check(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
+                                workers=a.workers)
+            report = {**full, "mismatches": len(full["mismatches"])}
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 0 if a.cmd == "load" or not report["mismatches"] else 1
     if a.cmd == "deploy":
         from . import deploy
         if a.action == "up":

@@ -16,6 +16,7 @@ import array
 import hashlib
 import json
 import math
+import mmap
 import random
 import subprocess
 import sys
@@ -156,12 +157,14 @@ class Vectors:
             raise ValueError("; ".join(problems))
         self.dim = self.meta["dim"]
         self.rows = list(_rows(self.dir / "chunks.jsonl"))
+        self._map = None
 
     def vector(self, i: int) -> list[float]:
-        with (self.dir / "vectors.f32").open("rb") as fh:
-            fh.seek(i * self.dim * 4)
-            a = array.array("f")
-            a.frombytes(fh.read(self.dim * 4))
+        if self._map is None:
+            with (self.dir / "vectors.f32").open("rb") as fh:
+                self._map = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
+        a = array.array("f")
+        a.frombytes(self._map[i * self.dim * 4:(i + 1) * self.dim * 4])
         if sys.byteorder != "little":
             a.byteswap()
         return a.tolist()
