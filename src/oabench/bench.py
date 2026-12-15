@@ -4,6 +4,7 @@ Every step writes its own report into the run folder; summary.json collects the 
 """
 
 import json
+import subprocess
 import time
 from pathlib import Path
 
@@ -31,6 +32,14 @@ def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int 
         se = search.measure(data, run_dir, url, user_password)
         log("speed")
         sp = speed.measure(data, run_dir, url, user_password, seconds=speed_seconds)
+    except BaseException:
+        logs = run_dir / "container-logs"
+        logs.mkdir(exist_ok=True)
+        for svc in ("openarch", "mongodb", "opensearch"):
+            out = subprocess.run(["docker", "logs", "--tail", "2000", f"{deploy.PROJECT}-{svc}-1"],
+                                 capture_output=True, text=True)
+            (logs / f"{svc}.log").write_text(out.stdout + out.stderr)
+        raise
     finally:
         if not keep:
             log("deploy down --wipe")

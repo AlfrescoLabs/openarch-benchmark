@@ -277,6 +277,36 @@ def check(data: Path, run: Path, base: str, user_password: str, per_kind: int = 
     return report
 
 
+def _opensearch(opensearch: str, path: str, body: dict | None = None, retries: int = 8) -> dict:
+    """A request to OpenSearch; retries 429 and 503, which a busy node answers under load."""
+    data = json.dumps(body).encode() if body is not None else None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(opensearch + path, data=data, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                return json.load(resp)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 503) and attempt < retries:
+                time.sleep(min(30, 2 ** attempt))
+                continue
+            raise
+
+
+def _vector_counts(opensearch: str) -> dict[str, int]:
+    """Vectors per parent document, read page by page (composite aggregation), so a large index needs no huge reply."""
+    have, after = {}, None
+    while True:
+        comp = {"size": 10_000, "sources": [{"d": {"terms": {"field": "sysembed_docId"}}}]}
+        if after:
+            comp["after"] = after
+        out = _opensearch(opensearch, "/nuxeo_embeddings/_search", {"size": 0, "aggs": {"d": {"composite": comp}}})
+        agg = out["aggregations"]["d"]
+        have.update((b["key"]["d"], b["doc_count"]) for b in agg["buckets"])
+        after = agg.get("after_key")
+        if not agg["buckets"] or not after:
+            return have
+
+
 def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200", model: str = DEFAULT_MODEL,
                  version: str = "latest", nodes: dict | None = None, by_version: dict | None = None) -> dict:
     """Compares the vectors per document in the OpenSearch index with the chunks of its latest (or first) version.
@@ -285,11 +315,7 @@ def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200
     nodes = nodes or {r["id"]: r["node"] for r in _rows(run / "nodes.jsonl")}
     by_version = by_version or Vectors(data, model).by_version()
     pick = -1 if version == "latest" else 0
-    body = json.dumps({"size": 0, "aggs": {"d": {"terms": {"field": "sysembed_docId", "size": 1_000_000}}}}).encode()
-    req = urllib.request.Request(f"{opensearch}/nuxeo_embeddings/_search", data=body,
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        have = {b["key"]: b["doc_count"] for b in json.load(resp)["aggregations"]["d"]["buckets"]}
+    have = _vector_counts(opensearch)
     extra, missing = [], []
     for d in _rows(data / "tree/documents.jsonl"):
         want = len(by_version[(d["id"], d["versions"][pick]["label"])])
@@ -302,15 +328,24 @@ def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200
             "extra": extra[:50], "missing": missing[:50]}
 
 
-def wait_vectors(data: Path, run: Path, version: str, nodes: dict, by_version: dict, timeout_s: int = 1800,
-                 every_s: float = 2.0) -> dict:
-    """Polls the vector index until no document misses vectors of the given version. Returns the wait and the
-    final state; documents with extra vectors are reported, not waited for (they do not go away)."""
-    started = time.monotonic()
-    while True:
-        state = vector_index(data, run, version=version, nodes=nodes, by_version=by_version)
-        if not state["documents_with_missing_vectors"] or time.monotonic() - started > timeout_s:
-            break
+def wait_vectors(data: Path, run: Path, version: str, nodes: dict, by_version: dict, timeout_s: int = 3600,
+                 every_s: float = 2.0, opensearch: str = "http://127.0.0.1:9200") -> dict:
+    """Waits until the vector index holds the expected number of vectors of the given version and the count stays
+    the same between two polls (a cheap _count), then checks every document once. Returns the wait and the final
+    state; documents with extra vectors are reported, not waited for (they do not go away)."""
+    pick = -1 if version == "latest" else 0
+    expected = sum(len(by_version[(d["id"], d["versions"][pick]["label"])])
+                   for d in _rows(Path(data) / "tree/documents.jsonl"))
+    started, last = time.monotonic(), None
+    while time.monotonic() - started < timeout_s:
+        count = _opensearch(opensearch, "/nuxeo_embeddings/_count")["count"]
+        if count >= expected and count == last:
+            state = vector_index(data, run, version=version, nodes=nodes, by_version=by_version, opensearch=opensearch)
+            if not state["documents_with_missing_vectors"]:
+                break
+        last = count
         time.sleep(every_s)
-    return {"wait_s": round(time.monotonic() - started, 1),
+    else:
+        state = vector_index(data, run, version=version, nodes=nodes, by_version=by_version, opensearch=opensearch)
+    return {"wait_s": round(time.monotonic() - started, 1), "expected_vectors": expected,
             "missing": state["documents_with_missing_vectors"], "extra": state["documents_with_extra_vectors"]}
