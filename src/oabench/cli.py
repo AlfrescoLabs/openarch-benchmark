@@ -26,6 +26,15 @@ def main(argv=None) -> int:
     m.add_argument("data", type=Path)
     m.add_argument("user")
     m.add_argument("doc")
+    e = sub.add_parser("embed", help="compute the embeddings of a corpus once, with a local model")
+    e.add_argument("data", type=Path)
+    e.add_argument("--model", default="ai/mxbai-embed-large")
+    e.add_argument("--url", default="http://localhost:12434/engines/v1", help="OpenAI-compatible model server")
+    e.add_argument("--batch", type=int, default=64)
+    ec = sub.add_parser("embed-check", help="embed a sample again and compare with the stored vectors")
+    ec.add_argument("data", type=Path)
+    ec.add_argument("--model", default="ai/mxbai-embed-large")
+    ec.add_argument("--url", default="http://localhost:12434/engines/v1")
     d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
     dsub = d.add_subparsers(dest="action", required=True)
     du = dsub.add_parser("up", help="write the users file and start the deployment")
@@ -38,6 +47,18 @@ def main(argv=None) -> int:
     dd.add_argument("--wipe", action="store_true", help="also remove the data volumes")
     a = p.parse_args(argv)
 
+    if a.cmd == "embed":
+        from . import embed
+        meta = embed.compute(a.data, a.model, a.url, a.batch)
+        print(json.dumps({k: meta[k] for k in ("model", "model_digest", "dim", "chunks", "compute_s", "chunks_per_s")},
+                         indent=2))
+        return 0
+    if a.cmd == "embed-check":
+        from . import embed
+        report = embed.check(a.data, a.model, a.url)
+        print(json.dumps(report, indent=2))
+        ok = report["min_cosine"] >= 0.9999 and report["model_digest_now"] == report["model_digest_stored"]
+        return 0 if ok else 1
     if a.cmd == "deploy":
         from . import deploy
         if a.action == "up":

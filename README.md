@@ -46,6 +46,17 @@ The output folder holds the users and groups, the folders and documents with the
 
 The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly or through a group) decides. A level that does not inherit stops the walk. No matching entry means no access. The default profile, `engine`, uses only allow entries and folders that do not inherit, which is what Hyland OpenArch stores. The `full` profile adds deny entries; at one level, deny wins over allow.
 
+## Compute the embeddings
+
+Needs a local OpenAI-compatible model server, for example Docker Model Runner with `docker model pull ai/mxbai-embed-large`.
+
+```bash
+uv run oabench embed data/engine-10k-s42         # once per corpus
+uv run oabench embed-check data/engine-10k-s42   # embed a sample again, compare, and check the model digest
+```
+
+The vectors go to `embeddings/<model>/` in the corpus folder, with the chunks, the model digest, the chunking rule and the checksums in `meta.json`. Every run loads these files, so every run searches the same vectors. Two embed runs give vectors that differ in the last bits (the model server does not give byte-identical floats), which is why the benchmark computes them once.
+
 ## Start the reference deployment
 
 Needs Docker with Compose. The deployment is in [deploy/](deploy/): the images pinned by digest in `versions.env`, and one settings file per setup in `settings/`.
