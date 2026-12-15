@@ -25,7 +25,8 @@ def main(argv=None) -> int:
     m.add_argument("user")
     m.add_argument("doc")
     for name, text in (("load-alfresco", "load a corpus into Alfresco"),
-                       ("check-alfresco", "check a sample of Alfresco permissions against the oracle")):
+                       ("check-alfresco", "check a sample of Alfresco permissions against the oracle"),
+                       ("measure-permissions", "search as each test user and compare the results with the oracle")):
         c = sub.add_parser(name, help=text)
         c.add_argument("data", type=Path)
         c.add_argument("--setup", type=Path, required=True, help="openarch-app setup folder (admin login)")
@@ -46,6 +47,16 @@ def main(argv=None) -> int:
             print(line)
         print("ok" if not problems else f"{len(problems)} problems")
         return 0 if not problems else 1
+    if a.cmd == "measure-permissions":
+        from . import alfresco, permissions
+        state = a.state or Path("results") / f"alfresco-{a.data.name}"
+        password = os.environ.get("OABENCH_USER_PASSWORD", "oabench-user")
+        report = permissions.measure(a.data, state, a.url, alfresco.admin_from_setup(a.setup), password,
+                                     workers=a.workers)
+        summary = {k: report[k] for k in ("result", "questions", "calls", "elapsed_s", "per_path",
+                                          "results_outside_corpus")}
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0 if report["result"] == "PASS" else 1
     if a.cmd in ("load-alfresco", "check-alfresco"):
         from . import alfresco
         state = a.state or Path("results") / f"alfresco-{a.data.name}"
