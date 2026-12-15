@@ -33,8 +33,8 @@ def _write_jsonl(path: Path, rows) -> None:
             fh.write(_dump(row) + "\n")
 
 
-def generate(seed: int, size: str, out: Path) -> dict:
-    world = build(seed, size)
+def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
+    world = build(seed, size, profile)
     texts, facts = write_texts(world)
     questions = golden(world, facts)
     out.mkdir(parents=True, exist_ok=True)
@@ -75,6 +75,7 @@ def generate(seed: int, size: str, out: Path) -> dict:
         "generator_version": GENERATOR_VERSION,
         "seed": seed,
         "size": size,
+        "profile": profile,
         "counts": {
             "users": len(world.users), "groups": len(world.groups), "folders": len(world.folders),
             "documents": len(world.documents), "versions": sum(len(v) for v in texts.values()),

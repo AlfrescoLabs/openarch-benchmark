@@ -12,10 +12,10 @@ def rows(path: Path):
     return [json.loads(line) for line in path.open()]
 
 
-@pytest.fixture(scope="module")
-def corpus(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("c") / "1k"
-    generate(42, "1k", out)
+@pytest.fixture(scope="module", params=["engine", "full"])
+def corpus(request, tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("c") / f"{request.param}-1k"
+    generate(42, "1k", out, request.param)
     return out
 
 
@@ -24,13 +24,17 @@ def tree_hash(root: Path) -> dict[str, str]:
             for p in sorted(root.rglob("*")) if p.is_file()}
 
 
+def profile(corpus: Path) -> str:
+    return json.loads((corpus / "manifest.json").read_text())["profile"]
+
+
 def test_same_seed_gives_identical_bytes(corpus, tmp_path):
-    generate(42, "1k", tmp_path / "again")
+    generate(42, "1k", tmp_path / "again", profile(corpus))
     assert tree_hash(corpus) == tree_hash(tmp_path / "again")
 
 
 def test_other_seed_differs(corpus, tmp_path):
-    generate(7, "1k", tmp_path / "other")
+    generate(7, "1k", tmp_path / "other", profile(corpus))
     assert tree_hash(corpus)["tree/documents.jsonl"] != tree_hash(tmp_path / "other")["tree/documents.jsonl"]
 
 
@@ -98,3 +102,11 @@ def test_no_empty_paragraphs(corpus):
     for d in rows(corpus / "tree/documents.jsonl"):
         for v in d["versions"]:
             assert "\n\n\n" not in v["text"] and not v["text"].endswith("\n\n")
+
+
+def test_engine_profile_has_no_read_deny(tmp_path):
+    generate(42, "1k", tmp_path / "e", "engine")
+    rows_ = rows(tmp_path / "e/tree/folders.jsonl") + rows(tmp_path / "e/tree/documents.jsonl")
+    assert not [r for r in rows_ if any(a["access"] == "deny" for a in r["aces"])]
+    kinds = {d["acl_kind"] for d in rows(tmp_path / "e/tree/documents.jsonl")}
+    assert "user_list" in kinds and "deny_user" not in kinds

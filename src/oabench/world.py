@@ -22,8 +22,13 @@ PUBLIC_SHARE = 0.05
 # Inside a project: subfolder -> weight.
 PROJECT_FOLDERS = {"Meetings": 30, "Reports": 30, "Contracts": 20, "Confidential": 10, "": 10}
 
-# Own entries on a document: kind -> share of documents.
-DOC_ACL_KINDS = {"allow_user": 0.08, "deny_user": 0.04, "restricted": 0.03}
+# Own entries on a document, per profile: kind -> share of documents.
+# "engine" has no Read deny, because Hyland OpenArch accepts no deny entry except deny Write and the inheritance
+# block. "full" keeps deny entries, for sources that apply them.
+PROFILES = {
+    "engine": {"allow_user": 0.08, "user_list": 0.04, "restricted": 0.03},
+    "full": {"allow_user": 0.08, "deny_user": 0.04, "restricted": 0.03},
+}
 
 
 def slug(text: str) -> str:
@@ -67,13 +72,14 @@ class Document:
     doc_type: str
     topic: str
     author: str
-    acl_kind: str  # "inherited" or a key of DOC_ACL_KINDS
+    acl_kind: str  # "inherited" or a key of PROFILES[profile]
 
 
 @dataclass(slots=True)
 class World:
     seed: int
     size: str
+    profile: str
     users: list[User]
     groups: dict[str, list[str]]
     directory: Directory
@@ -133,8 +139,9 @@ def _codenames(seed: int, count: int) -> list[str]:
     return rng.sample(names, count)
 
 
-def build(seed: int, size: str) -> World:
+def build(seed: int, size: str, profile: str = "engine") -> World:
     spec = SIZES[size]
+    kinds = PROFILES[profile]
     users = _users(seed, spec["users"])
     groups = _groups(seed, users)
     rng = stream(seed, "tree")
@@ -172,8 +179,14 @@ def build(seed: int, size: str) -> World:
         p = folder(project_roots[dept], codename, [Ace(f"group:{group}", "allow")], inherit=True)
         subs = {"": p}
         for sub in words.SUBFOLDERS:
-            aces = [Ace("group:contractors", "deny")] if sub == "Contracts" else []
-            subs[sub] = folder(p, sub, aces, inherit=True)
+            if sub == "Contracts" and profile == "full":
+                subs[sub] = folder(p, sub, [Ace("group:contractors", "deny")], inherit=True)
+            elif sub == "Contracts":  # same intent without a deny: staff of the department, its leads, the owner
+                subs[sub] = folder(p, sub, [Ace(f"group:dept-{slug(dept)}", "allow"),
+                                            Ace(f"group:leads-{slug(dept)}", "allow"),
+                                            Ace(f"user:{owner.name}", "allow")], inherit=False)
+            else:
+                subs[sub] = folder(p, sub, [], inherit=True)
         subs["Confidential"] = folder(
             p, "Confidential",
             [Ace(f"group:leads-{slug(dept)}", "allow"), Ace(f"user:{owner.name}", "allow")], inherit=False)
@@ -187,11 +200,12 @@ def build(seed: int, size: str) -> World:
         f.readers = effective(directory, parent, f.aces, f.inherit)
 
     documents = _documents(seed, spec["documents"], users, groups, directory, company, publics, projects,
-                           project_folders)
-    return World(seed, size, users, groups, directory, folders, projects, documents)
+                           project_folders, kinds)
+    return World(seed, size, profile, users, groups, directory, folders, projects, documents)
 
 
-def _documents(seed, count, users, groups, directory, company, publics, projects, project_folders) -> list[Document]:
+def _documents(seed, count, users, groups, directory, company, publics, projects, project_folders,
+               kinds) -> list[Document]:
     rng = stream(seed, "documents")
     sub_names = list(PROJECT_FOLDERS)
     sub_weights = list(PROJECT_FOLDERS.values())
@@ -224,7 +238,7 @@ def _documents(seed, count, users, groups, directory, company, publics, projects
 
         kind, aces, inherit = "inherited", [], True
         r, edge = rng.random(), 0.0
-        for k, share in DOC_ACL_KINDS.items():
+        for k, share in kinds.items():
             edge += share
             if r < edge:
                 kind = k
@@ -235,6 +249,14 @@ def _documents(seed, count, users, groups, directory, company, publics, projects
             readers = sorted(parent.readers)
             if readers:
                 aces = [Ace(f"user:{users[rng.choice(readers)].name}", "deny")]
+            else:
+                kind = "inherited"
+        elif kind == "user_list":
+            readers = sorted(parent.readers)
+            if readers:
+                picked = sorted(rng.sample(readers, min(len(readers), rng.randint(3, 8))))
+                aces = [Ace(f"user:{users[j].name}", "allow") for j in picked]
+                inherit = False
             else:
                 kind = "inherited"
         elif kind == "restricted":
