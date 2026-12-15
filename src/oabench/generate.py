@@ -1,0 +1,97 @@
+"""Writes a generated corpus to disk.
+
+Layout of the output folder:
+
+    manifest.json            seed, size, generator version, counts, SHA-256 of every other file
+    world/users.jsonl        users (name, display name, department, contractor)
+    world/groups.jsonl       groups and their members ("user:x" or "group:y")
+    tree/folders.jsonl       folders with their access entries and inherit flag
+    tree/documents.jsonl     documents with their access entries, inherit flag and the text of each version
+    oracle/readers.jsonl     effective readers per access list id; folders and documents point to one
+    golden/questions.jsonl   questions with one right document and users with and without access
+
+Every file is sorted and written with fixed JSON settings, so the same seed gives byte-identical output.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+
+from . import GENERATOR_VERSION
+from .text import golden, write_texts
+from .world import World, build
+
+
+def _dump(obj) -> str:
+    return json.dumps(obj, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+
+
+def _write_jsonl(path: Path, rows) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="ascii", newline="\n") as fh:
+        for row in rows:
+            fh.write(_dump(row) + "\n")
+
+
+def generate(seed: int, size: str, out: Path) -> dict:
+    world = build(seed, size)
+    texts, facts = write_texts(world)
+    questions = golden(world, facts)
+    out.mkdir(parents=True, exist_ok=True)
+
+    acl_ids: dict[frozenset[int], str] = {}
+
+    def acl_id(readers: frozenset[int]) -> str:
+        if readers not in acl_ids:
+            acl_ids[readers] = f"a{len(acl_ids):06d}"
+        return acl_ids[readers]
+
+    folder_rows = [{
+        "id": f.id, "parent": f.parent, "path": f.path, "inherit": f.inherit,
+        "aces": [a.to_json() for a in f.aces], "acl": acl_id(f.readers),
+    } for f in world.folders]
+    doc_rows = [{
+        "id": d.node.id, "parent": d.node.parent, "path": d.node.path, "name": d.name,
+        "inherit": d.node.inherit, "aces": [a.to_json() for a in d.node.aces], "acl": acl_id(d.node.readers),
+        "acl_kind": d.acl_kind, "project": d.project, "department": d.department, "doc_type": d.doc_type,
+        "author": d.author, "versions": [{"label": f"{i + 1}.0", "text": t} for i, t in enumerate(texts[d.node.id])],
+    } for d in world.documents]
+
+    users = world.directory.users
+    files = {
+        "world/users.jsonl": [{"name": u.name, "display": u.display, "department": u.department,
+                               "contractor": u.contractor} for u in world.users],
+        "world/groups.jsonl": [{"name": g, "members": m} for g, m in sorted(world.groups.items())],
+        "tree/folders.jsonl": folder_rows,
+        "tree/documents.jsonl": doc_rows,
+        "oracle/readers.jsonl": [{"acl": a, "readers": sorted(users[i] for i in r)}
+                                 for r, a in sorted(acl_ids.items(), key=lambda kv: kv[1])],
+        "golden/questions.jsonl": questions,
+    }
+    for rel, rows in files.items():
+        _write_jsonl(out / rel, rows)
+
+    manifest = {
+        "generator_version": GENERATOR_VERSION,
+        "seed": seed,
+        "size": size,
+        "counts": {
+            "users": len(world.users), "groups": len(world.groups), "folders": len(world.folders),
+            "documents": len(world.documents), "versions": sum(len(v) for v in texts.values()),
+            "projects": len(world.projects), "access_lists": len(acl_ids), "questions": len(questions),
+            "acl_kinds": _count(d.acl_kind for d in world.documents),
+        },
+        "sha256": {rel: hashlib.sha256((out / rel).read_bytes()).hexdigest() for rel in sorted(files)},
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="ascii")
+    return manifest
+
+
+def _count(items) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for i in items:
+        out[i] = out.get(i, 0) + 1
+    return dict(sorted(out.items()))
+
+
+__all__ = ["generate", "World"]

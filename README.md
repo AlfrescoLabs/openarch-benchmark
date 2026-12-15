@@ -7,7 +7,22 @@ A benchmark for [Hyland OpenArch](https://github.com/hyland/OpenArch) and [App f
 
 ## Status
 
-In design. Nothing runs from this repository at this point. The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
+In development. The generator runs locally. The loaders, the measures and the EC2 environment are not built yet. The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
+
+## Generate a corpus
+
+Needs [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv run oabench generate --size 10k --seed 42   # sizes: 1k, 10k, 100k, 1m
+uv run oabench verify data/10k-s42             # checksums, and the oracle against the permission rule
+uv run oabench may-read data/10k-s42 <user> <document id>
+uv run pytest
+```
+
+The output folder holds the users and groups, the folders and documents with their access entries, the text of each document version, the oracle (the readers of each document) and the golden set. `manifest.json` lists the counts and the SHA-256 of every file. The same seed gives byte-identical output.
+
+The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly, through a group or through nested groups) decides. At one level, deny wins over allow. A level that does not inherit stops the walk. No matching entry means no access.
 
 ## What it measures
 
