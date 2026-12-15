@@ -1,7 +1,8 @@
-"""Command line: oabench generate | verify | may-read."""
+"""Command line: oabench generate | verify | may-read | deploy."""
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,7 +26,28 @@ def main(argv=None) -> int:
     m.add_argument("data", type=Path)
     m.add_argument("user")
     m.add_argument("doc")
+    d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
+    dsub = d.add_subparsers(dest="action", required=True)
+    du = dsub.add_parser("up", help="write the users file and start the deployment")
+    du.add_argument("--data", type=Path, required=True, help="corpus folder (users and groups)")
+    du.add_argument("--run", type=Path, required=True, help="run folder")
+    du.add_argument("--settings", default="defaults", help="settings file in deploy/settings (defaults, tuned)")
+    du.add_argument("--port", type=int, default=8090)
+    dd = dsub.add_parser("down", help="stop the deployment")
+    dd.add_argument("--run", type=Path, required=True)
+    dd.add_argument("--wipe", action="store_true", help="also remove the data volumes")
     a = p.parse_args(argv)
+
+    if a.cmd == "deploy":
+        from . import deploy
+        if a.action == "up":
+            report = deploy.up(a.data, a.run, a.settings, a.port,
+                               os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"))
+            print(json.dumps({k: report[k] for k in ("settings", "engine_url", "start_s", "machine")}, indent=2))
+        else:
+            deploy.down(a.run, a.wipe)
+            print("stopped" + (" and wiped" if a.wipe else ""))
+        return 0
 
     if a.cmd == "generate":
         out = a.out or Path("data") / f"{a.profile}-{a.size}-s{a.seed}"

@@ -46,6 +46,17 @@ The output folder holds the users and groups, the folders and documents with the
 
 The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly or through a group) decides. A level that does not inherit stops the walk. No matching entry means no access. The default profile, `engine`, uses only allow entries and folders that do not inherit, which is what Hyland OpenArch stores. The `full` profile adds deny entries; at one level, deny wins over allow.
 
+## Start the reference deployment
+
+Needs Docker with Compose. The deployment is in [deploy/](deploy/): the images pinned by digest in `versions.env`, and one settings file per setup in `settings/`.
+
+```bash
+uv run oabench deploy up --data data/engine-10k-s42 --run results/run1 --settings defaults   # or tuned
+uv run oabench deploy down --run results/run1 --wipe                                       # --wipe removes the data
+```
+
+`up` writes the users file of the engine from the corpus (with one administrator, whose password goes to `results/run1/admin.secret`), starts the engine, MongoDB and OpenSearch, and waits until they are healthy. `deployment.json` in the run folder records the images, the settings and the machine.
+
 ## How it works
 
 ```mermaid

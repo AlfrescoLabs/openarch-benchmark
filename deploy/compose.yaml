@@ -1,0 +1,96 @@
+# Reference deployment of Hyland OpenArch for the benchmark: the engine, MongoDB and OpenSearch on one machine.
+# Start it with `oabench deploy up`, which passes versions.env, one settings file and the run folder.
+name: oabench
+
+services:
+  openarch:
+    image: ${ENGINE_IMAGE:?}
+    depends_on:
+      mongodb-init:
+        condition: service_completed_successfully
+      opensearch:
+        condition: service_healthy
+    environment:
+      OPENSEARCH_ADDRESSLIST: http://opensearch:9200
+      NUXEO_MONGODB_SERVER: mongo:27017
+      NUXEO_MONGODB_DBNAME: openarch
+      OPENARCH_USERS_FILE: file:/etc/openarch/users.yml
+      OPENARCH_HEAP: ${OPENARCH_HEAP:-}
+    # The heap flag only when the settings file sets one, so `defaults` keeps the image default.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |-
+        JAVA_OPTIONS="-Daws.crt.libc=musl$${OPENARCH_HEAP:+ -Xmx$$OPENARCH_HEAP}"
+        export JAVA_OPTIONS
+        exec /bin/sh /deployments/run-java.sh
+    volumes:
+      - ${RUN_DIR:?}/users.yml:/etc/openarch/users.yml:ro
+      - openarch-data:/deployments/nxserver/data
+    ports:
+      - "127.0.0.1:${ENGINE_PORT:-8090}:8080"
+    healthcheck:
+      test: ["CMD", "busybox", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  mongodb:
+    image: ${MONGODB_IMAGE:?}
+    hostname: mongo
+    environment:
+      MONGODB_CACHE_GB: ${MONGODB_CACHE_GB:-}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all $${MONGODB_CACHE_GB:+--wiredTigerCacheSizeGB $$MONGODB_CACHE_GB}
+    networks:
+      default:
+        aliases: [mongo]
+    volumes:
+      - mongodb-data:/data/db
+
+  # A replica set is required for MongoDB sessions and transactions, even with a single node.
+  mongodb-init:
+    image: ${MONGODB_IMAGE:?}
+    depends_on: [mongodb]
+    restart: "no"
+    command:
+      - /bin/sh
+      - -c
+      - |-
+        for i in $$(seq 60); do
+          mongosh --host mongo:27017 --quiet --eval 'db.runCommand({ping:1}).ok' | grep -q 1 && break
+          sleep 1
+        done
+        mongosh --host mongo:27017 --quiet --eval 'try { rs.status().ok; } catch (error) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo:27017"}]}); }'
+
+  opensearch:
+    image: ${OPENSEARCH_IMAGE:?}
+    hostname: opensearch
+    environment:
+      - discovery.type=single-node
+      - cluster.routing.allocation.disk.threshold_enabled=false
+      - plugins.security.disabled=true
+      - bootstrap.memory_lock=true
+      - OPENSEARCH_JAVA_OPTS=-Xms${OPENSEARCH_HEAP:?} -Xmx${OPENSEARCH_HEAP:?}
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "127.0.0.1:${OPENSEARCH_PORT:-9200}:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=green&timeout=5s'"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  openarch-data:
+  mongodb-data:
+  opensearch-data:

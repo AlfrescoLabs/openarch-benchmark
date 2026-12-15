@@ -1,0 +1,139 @@
+"""Starts and stops the reference deployment of Hyland OpenArch (deploy/compose.yaml).
+
+A run folder holds what one deployment needs and what it was: the users file of the engine (users and groups of the
+corpus, plus an administrator), the administrator password (mode 0600, never printed) and deployment.json (images,
+settings, machine, start time).
+
+Users and groups get ids derived from their names, so the loader computes the same ids without asking the engine.
+Groups are written flat: each user lists every group that contains it, also through nesting.
+"""
+
+import json
+import os
+import secrets
+import subprocess
+import time
+import uuid
+from pathlib import Path
+
+import bcrypt
+
+from .acl import Directory
+from .oracle import _rows
+
+ROOT = Path(__file__).resolve().parents[2]
+DEPLOY = ROOT / "deploy"
+PROJECT = "oabench"
+ADMIN_USER = "admin"
+ADMIN_GROUP = "administrators"
+ID_NAMESPACE = uuid.UUID("8f0e2a5c-3b7d-4c1e-9a6f-0d2b4e6c8a1f")
+
+
+def principal_id(kind: str, name: str) -> str:
+    """Id of a user or group in the users file, derived from its name."""
+    return str(uuid.uuid5(ID_NAMESPACE, f"{kind}:{name}"))
+
+
+def _quote(text: str) -> str:
+    return json.dumps(text)  # a JSON string is a valid YAML scalar
+
+
+def users_file(data: Path, run: Path, user_password: str) -> str:
+    """Writes run/users.yml and run/admin.secret. Returns the administrator password."""
+    users = [u["name"] for u in _rows(data / "world/users.jsonl")]
+    displays = {u["name"]: u["display"] for u in _rows(data / "world/users.jsonl")}
+    groups = {g["name"]: g["members"] for g in _rows(data / "world/groups.jsonl")}
+    if ADMIN_USER in users or ADMIN_GROUP in groups:
+        raise ValueError("the corpus uses a reserved name")
+    directory = Directory(users, groups)
+    member_of = {u: [] for u in users}
+    for g in sorted(groups):
+        for i in sorted(directory.group_users(g)):
+            member_of[users[i]].append(g)
+
+    admin_password = secrets.token_urlsafe(24)
+    admin_hash = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt()).decode()
+    user_hash = bcrypt.hashpw(user_password.encode(), bcrypt.gensalt()).decode()  # one hash, same password
+
+    lines = ["administratorsGroups:", f"  - {ADMIN_GROUP}", "groups:"]
+    for g in [ADMIN_GROUP, *sorted(groups)]:
+        lines += [f"  - id: {_quote(principal_id('group', g))}", f"    name: {_quote(g)}"]
+    lines.append("users:")
+
+    def user(name, pw_hash, gs, display=None):
+        out = [f"  - id: {_quote(principal_id('user', name))}", f"    username: {_quote(name)}",
+               f"    password: {_quote('{bcrypt}' + pw_hash)}"]
+        if display:
+            first, last = display.split(" ", 1)
+            out += [f"    firstName: {_quote(first)}", f"    lastName: {_quote(last)}"]
+        out.append("    groups: [" + ", ".join(_quote(g) for g in gs) + "]")
+        return out
+
+    lines += user(ADMIN_USER, admin_hash, [ADMIN_GROUP])
+    for u in users:
+        lines += user(u, user_hash, member_of[u], displays[u])
+
+    run.mkdir(parents=True, exist_ok=True)
+    (run / "users.yml").write_text("\n".join(lines) + "\n", encoding="ascii")
+    secret = run / "admin.secret"
+    secret.write_text(admin_password + "\n")
+    secret.chmod(0o600)
+    return admin_password
+
+
+def admin_password(run: Path) -> str:
+    return (run / "admin.secret").read_text().strip()
+
+
+def _env_files(settings: str) -> list[str]:
+    path = DEPLOY / "settings" / f"{settings}.env"
+    if not path.exists():
+        raise ValueError(f"no settings file {path}")
+    return ["--env-file", str(DEPLOY / "versions.env"), "--env-file", str(path)]
+
+
+def _compose(settings: str, run: Path, port: int, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    env = {**os.environ, "RUN_DIR": str(run.resolve()), "ENGINE_PORT": str(port)}
+    cmd = ["docker", "compose", "-p", PROJECT, "-f", str(DEPLOY / "compose.yaml"), *_env_files(settings), *args]
+    return subprocess.run(cmd, env=env, check=check, capture_output=True, text=True)
+
+
+def _read_env(path: Path) -> dict[str, str]:
+    out = {}
+    for line in path.read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> dict:
+    run = Path(run)
+    if _compose(settings, run, port, "ps", "-q", check=False).stdout.strip():
+        raise RuntimeError(f"project {PROJECT} is running; stop it with 'oabench deploy down' first")
+    users_file(Path(data), run, user_password)
+    started = time.monotonic()
+    result = _compose(settings, run, port, "up", "-d", "--wait", check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"docker compose up failed:\n{result.stderr[-2000:]}")
+    info = json.loads(subprocess.run(["docker", "info", "--format", "{{json .}}"], capture_output=True,
+                                     text=True, check=True).stdout)
+    report = {
+        "settings": settings,
+        "settings_values": _read_env(DEPLOY / "settings" / f"{settings}.env"),
+        "images": _read_env(DEPLOY / "versions.env"),
+        "corpus": json.loads((Path(data) / "manifest.json").read_text())["sha256"],
+        "engine_url": f"http://127.0.0.1:{port}",
+        "machine": {"cpus": info.get("NCPU"), "memory_bytes": info.get("MemTotal"),
+                    "os": info.get("OperatingSystem"), "arch": info.get("Architecture")},
+        "start_s": round(time.monotonic() - started, 1),
+        "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    (run / "deployment.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    return report
+
+
+def down(run: Path, wipe: bool) -> None:
+    run = Path(run)
+    settings = json.loads((run / "deployment.json").read_text())["settings"]
+    _compose(settings, run, 8090, "down", *(["-v"] if wipe else []))
