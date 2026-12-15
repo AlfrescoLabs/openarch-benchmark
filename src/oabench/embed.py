@@ -169,6 +169,21 @@ class Vectors:
             a.byteswap()
         return a.tolist()
 
+    def question_vectors(self) -> dict[str, list[float]]:
+        """Vectors of the golden questions, by question id."""
+        if self.meta.get("golden_sha256") != _sha256(self.data / "golden/questions.jsonl"):
+            raise ValueError("question vectors missing or computed for another golden set: run 'oabench embed'")
+        ids = [r["id"] for r in _rows(self.dir / "questions.jsonl")]
+        raw = (self.dir / "questions.f32").read_bytes()
+        out = {}
+        for i, qid in enumerate(ids):
+            a = array.array("f")
+            a.frombytes(raw[i * self.dim * 4:(i + 1) * self.dim * 4])
+            if sys.byteorder != "little":
+                a.byteswap()
+            out[qid] = a.tolist()
+        return out
+
     def by_version(self) -> dict[tuple[str, str], list[int]]:
         out: dict[tuple[str, str], list[int]] = {}
         for i, r in enumerate(self.rows):
@@ -191,3 +206,32 @@ def check(data: Path, model: str = DEFAULT_MODEL, url: str = DEFAULT_URL, sample
     sims = [cos(vec.vector(i), f) for i, f in zip(idx, fresh)]
     return {"sample": len(idx), "min_cosine": round(min(sims), 6), "model_digest_now": model_digest(model),
             "model_digest_stored": vec.meta["model_digest"]}
+
+
+def compute_questions(data: Path, model: str = DEFAULT_MODEL, url: str = DEFAULT_URL) -> dict:
+    """Embeds the golden questions once (questions.jsonl ids, questions.f32 vectors) and adds them to meta.json.
+    The chunk vectors are not touched."""
+    data = Path(data)
+    out = data / "embeddings" / slug(model)
+    meta = json.loads((out / "meta.json").read_text())
+    if model_digest(model) != meta["model_digest"]:
+        raise RuntimeError("the model digest changed since the chunks were embedded")
+    questions = list(_rows(data / "golden/questions.jsonl"))
+    started = time.monotonic()
+    vectors = []
+    for k in range(0, len(questions), 64):
+        vectors += _embed(url, model, [q["question"] for q in questions[k:k + 64]])
+    with (out / "questions.jsonl").open("w", encoding="ascii") as qf, (out / "questions.f32").open("wb") as vf:
+        for q, vec in zip(questions, vectors):
+            qf.write(json.dumps({"id": q["id"]}) + "\n")
+            a = array.array("f", vec)
+            if sys.byteorder != "little":
+                a.byteswap()
+            vf.write(a.tobytes())
+    meta["questions"] = len(questions)
+    meta["questions_compute_s"] = round(time.monotonic() - started, 1)
+    meta["golden_sha256"] = _sha256(data / "golden/questions.jsonl")
+    meta["sha256"]["questions.jsonl"] = _sha256(out / "questions.jsonl")
+    meta["sha256"]["questions.f32"] = _sha256(out / "questions.f32")
+    (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+    return meta

@@ -77,6 +77,14 @@ uv run oabench check data/engine-10k-s42 --run results/run1   # sample of reads 
 
 `load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the time and rate in `load.json`. It refuses vectors that do not match the corpus or the model.
 
+## Search measures
+
+```bash
+uv run oabench search data/engine-10k-s42 --run results/run1
+```
+
+Runs every golden question as the administrator, as users who may read a right document and as users who may read none, through HXQL full-text search (title questions) and vector search (body questions). It writes `search.json` with leaks and misses against the oracle, hit rate, MRR and nDCG, latency, and the time the engine spends on authentication per request. Any leak fails the run.
+
 ## How it works
 
 ```mermaid

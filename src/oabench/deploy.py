@@ -27,6 +27,9 @@ PROJECT = "oabench"
 ADMIN_USER = "admin"
 ADMIN_GROUP = "administrators"
 ID_NAMESPACE = uuid.UUID("8f0e2a5c-3b7d-4c1e-9a6f-0d2b4e6c8a1f")
+# bcrypt cost of the users file: 10, the default of the CLI for OpenArch (Go) and of Spring's BCryptPasswordEncoder.
+# The engine checks the hash on every request with Basic auth, so this value is part of every API latency.
+BCRYPT_COST = 10
 
 
 def principal_id(kind: str, name: str) -> str:
@@ -52,8 +55,9 @@ def users_file(data: Path, run: Path, user_password: str) -> str:
             member_of[users[i]].append(g)
 
     admin_password = secrets.token_urlsafe(24)
-    admin_hash = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt()).decode()
-    user_hash = bcrypt.hashpw(user_password.encode(), bcrypt.gensalt()).decode()  # one hash, same password
+    admin_hash = bcrypt.hashpw(admin_password.encode(), bcrypt.gensalt(BCRYPT_COST)).decode()
+    # One hash for every test user: they share one password.
+    user_hash = bcrypt.hashpw(user_password.encode(), bcrypt.gensalt(BCRYPT_COST)).decode()
 
     lines = ["administratorsGroups:", f"  - {ADMIN_GROUP}", "groups:"]
     for g in [ADMIN_GROUP, *sorted(groups)]:
@@ -120,6 +124,7 @@ def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> d
                                      text=True, check=True).stdout)
     report = {
         "settings": settings,
+        "bcrypt_cost": BCRYPT_COST,
         "settings_values": _read_env(DEPLOY / "settings" / f"{settings}.env"),
         "images": _read_env(DEPLOY / "versions.env"),
         "corpus": json.loads((Path(data) / "manifest.json").read_text())["sha256"],

@@ -9,6 +9,7 @@ Layout of the output folder:
     tree/documents.jsonl     documents with their access entries, inherit flag and the text of each version
     oracle/readers.jsonl     effective readers per access list id; folders and documents point to one
     golden/questions.jsonl   questions with one right document and users with and without access
+    golden/title_questions.jsonl   title queries for full-text search, their right documents and users
 
 Every file is sorted and written with fixed JSON settings, so the same seed gives byte-identical output.
 """
@@ -18,7 +19,7 @@ import json
 from pathlib import Path
 
 from . import GENERATOR_VERSION
-from .text import golden, write_texts
+from .text import golden, title_golden, write_texts
 from .world import World, build
 
 
@@ -37,6 +38,7 @@ def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
     world = build(seed, size, profile)
     texts, facts = write_texts(world)
     questions = golden(world, facts)
+    title_questions = title_golden(world)
     out.mkdir(parents=True, exist_ok=True)
 
     acl_ids: dict[frozenset[int], str] = {}
@@ -67,6 +69,7 @@ def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
         "oracle/readers.jsonl": [{"acl": a, "readers": sorted(users[i] for i in r)}
                                  for r, a in sorted(acl_ids.items(), key=lambda kv: kv[1])],
         "golden/questions.jsonl": questions,
+        "golden/title_questions.jsonl": title_questions,
     }
     for rel, rows in files.items():
         _write_jsonl(out / rel, rows)
@@ -79,7 +82,7 @@ def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
         "counts": {
             "users": len(world.users), "groups": len(world.groups), "folders": len(world.folders),
             "documents": len(world.documents), "versions": sum(len(v) for v in texts.values()),
-            "projects": len(world.projects), "access_lists": len(acl_ids), "questions": len(questions),
+            "projects": len(world.projects), "access_lists": len(acl_ids), "questions": len(questions), "title_questions": len(title_questions),
             "acl_kinds": _count(d.acl_kind for d in world.documents),
         },
         "sha256": {rel: hashlib.sha256((out / rel).read_bytes()).hexdigest() for rel in sorted(files)},

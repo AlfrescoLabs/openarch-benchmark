@@ -1,0 +1,161 @@
+"""Search measures against Hyland OpenArch: permission correctness, search quality and latency, in one pass.
+
+Paths:
+
+- hxql_title: HXQL full-text (`sys_fulltext`) on the title questions; it covers names, titles and descriptions.
+- vector: vector search (`/api/query/embeddings`) with the stored question vectors, on the body questions.
+- hybrid: vector search plus keywords on the chunk text (`chunkFTS`). Private: not part of the public report.
+
+Every search runs as the administrator, as users who may read a right document and as users who may read none.
+
+- Leak: a result the user may not read (oracle). Any leak fails the run.
+- Miss: the administrator finds a right document in the top results, a user who may read it asks the same, and the
+  document is not in that user's top results.
+- Quality: for each user who may read a right document, the rank of the first right document the user may read.
+"""
+
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from .deploy import ADMIN_USER, admin_password
+from .embed import DEFAULT_MODEL, Vectors, slug
+from .engine import Client
+from .metrics import ranking
+from .oracle import Oracle, _rows
+
+TOP = 10
+VECTOR_HITS = 50  # chunks asked for, so that TOP distinct documents remain after grouping
+PRIVATE_PATHS = {"hybrid"}
+
+
+def percentiles(values: list[float]) -> dict:
+    if not values:
+        return {}
+    v = sorted(values)
+    pick = lambda p: round(v[min(len(v) - 1, int(p * len(v)))], 1)
+    return {"p50_ms": pick(0.50), "p95_ms": pick(0.95), "p99_ms": pick(0.99), "n": len(v)}
+
+
+class Searcher:
+    def __init__(self, data: Path, run: Path, base: str, model: str = DEFAULT_MODEL):
+        manifest = json.loads((Path(data) / "manifest.json").read_text())
+        self.root = f"/oabench-{manifest['profile']}-{manifest['size']}-s{manifest['seed']}"
+        self.base = base
+        self.typ = slug(model)
+        self.by_node = {r["node"]: r["id"] for r in _rows(Path(run) / "nodes.jsonl")}
+
+    def hxql_title(self, client: Client, query: str) -> list[str]:
+        words = query.replace("'", " ")
+        hx = f"SELECT * FROM SysFile WHERE sys_fulltext = '{words}' AND sys_path STARTSWITH '{self.root}/'"
+        out = client.call("POST", "/api/query", {"query": hx, "limit": TOP})
+        return [self.by_node.get(d["sys_id"]) for d in out["documents"]]
+
+    def vector(self, client: Client, vector: list[float], keywords: str | None = None) -> list[str]:
+        body = {"vector": vector, "embeddingType": self.typ, "limit": VECTOR_HITS,
+                "query": f"SELECT * FROM SysContent WHERE sys_path STARTSWITH '{self.root}/'"}
+        if keywords:
+            body["chunkFTS"] = keywords
+        out = client.call("POST", "/api/query/embeddings", body)
+        docs: list[str] = []
+        for e in out["embeddings"]:
+            d = self.by_node.get(e["sysembed_docId"])
+            if d not in docs:
+                docs.append(d)
+        return docs[:TOP]
+
+
+def auth_overhead(base: str, admin: tuple[str, str], n: int = 20) -> dict:
+    """Median time of a public call (no authentication) and of the cheapest authenticated call, one at a time."""
+    import urllib.request
+
+    def median(fn):
+        ts = []
+        for _ in range(n):
+            t = time.monotonic()
+            fn()
+            ts.append((time.monotonic() - t) * 1000)
+        return round(sorted(ts)[n // 2], 1)
+
+    public = median(lambda: urllib.request.urlopen(base + "/v", timeout=30).read())
+    client = Client(base, *admin)
+    authed = median(lambda: client.call("GET", f"/api/user?name={ADMIN_USER}"))
+    return {"public_ms": public, "authenticated_ms": authed, "auth_ms": round(authed - public, 1)}
+
+
+def measure(data: Path, run: Path, base: str, user_password: str, workers: int = 4) -> dict:
+    data, run = Path(data), Path(run)
+    oracle = Oracle(data)
+    searcher = Searcher(data, run, base)
+    qvec = Vectors(data).question_vectors()
+    admin = (ADMIN_USER, admin_password(run))
+    acl_kind = {d["id"]: d["acl_kind"] for d in _rows(data / "tree/documents.jsonl")}
+
+    tasks = []
+    for q in _rows(data / "golden/title_questions.jsonl"):
+        tasks.append(("hxql_title", q, q["query"]))
+    for q in _rows(data / "golden/questions.jsonl"):
+        tasks.append(("vector", q, q["question"]))
+        tasks.append(("hybrid", q, q["question"]))
+    calls = []
+    for path, q, text in tasks:
+        for user, pw in [admin] + [(u, user_password) for u in q["users_with_access"] + q["users_without_access"]]:
+            calls.append((path, q, text, user, pw))
+
+    def run_one(c):
+        path, q, text, user, pw = c
+        client = Client(base, user, pw)
+        t = time.monotonic()
+        if path == "hxql_title":
+            docs = searcher.hxql_title(client, text)
+        else:
+            docs = searcher.vector(client, qvec[q["id"]], text if path == "hybrid" else None)
+        return path, q["id"], user, docs, (time.monotonic() - t) * 1000
+
+    started = time.monotonic()
+    with ThreadPoolExecutor(workers) as pool:
+        results = list(pool.map(run_one, calls))
+    elapsed = time.monotonic() - started
+
+    by_q = {(p, q["id"]): q for p, q, _ in tasks}
+    admin_docs = {(p, qid): docs for p, qid, u, docs, _ in results if u == ADMIN_USER}
+    paths = sorted({p for p, *_ in tasks})
+    report = {"top": TOP, "calls": len(calls), "elapsed_s": round(elapsed, 1), "paths": {}, "leaks": [], "misses": []}
+    for path in paths:
+        rows = [r for r in results if r[0] == path]
+        leaks = misses = reader_checks = outside = 0
+        ranks = []
+        for _, qid, user, docs, _ in rows:
+            if user == ADMIN_USER:
+                continue
+            q = by_q[(path, qid)]
+            for d in docs:
+                if d is None:
+                    outside += 1
+                elif not oracle.may_read(user, d):
+                    leaks += 1
+                    report["leaks"].append({"path": path, "question": qid, "user": user, "doc": d,
+                                            "acl_kind": acl_kind[d]})
+            readable = [d for d in q["expected_doc_ids"] if oracle.may_read(user, d)]
+            if readable:
+                ranks.append(next((i + 1 for i, d in enumerate(docs) if d in readable), None))
+                for d in readable:
+                    if d in admin_docs[(path, qid)]:
+                        reader_checks += 1
+                        if d not in docs:
+                            misses += 1
+                            report["misses"].append({"path": path, "question": qid, "user": user, "doc": d})
+        report["paths"][path] = {
+            "private": path in PRIVATE_PATHS,
+            "searches": len(rows), "leaks": leaks, "misses": misses, "reader_checks": reader_checks,
+            "results_outside_corpus": outside,
+            "quality_readers": ranking(ranks, TOP),
+            "quality_admin": ranking([next((i + 1 for i, d in enumerate(docs) if d in by_q[(path, qid)]["expected_doc_ids"]),
+                                           None) for p, qid, u, docs, _ in rows if u == ADMIN_USER], TOP),
+            "latency": percentiles([ms for *_, ms in rows]),
+        }
+    report["auth_overhead"] = auth_overhead(base, admin)
+    report["result"] = "FAIL" if report["leaks"] else "PASS"
+    (run / "search.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    return report

@@ -31,12 +31,14 @@ def main(argv=None) -> int:
     e.add_argument("--model", default="ai/mxbai-embed-large")
     e.add_argument("--url", default="http://localhost:12434/engines/v1", help="OpenAI-compatible model server")
     e.add_argument("--batch", type=int, default=64)
+    e.add_argument("--force", action="store_true", help="embed the chunks again (gives new bytes)")
     ec = sub.add_parser("embed-check", help="embed a sample again and compare with the stored vectors")
     ec.add_argument("data", type=Path)
     ec.add_argument("--model", default="ai/mxbai-embed-large")
     ec.add_argument("--url", default="http://localhost:12434/engines/v1")
     for name, text in (("load", "load a corpus with its embeddings into Hyland OpenArch"),
-                       ("check", "check a sample of document reads against the oracle")):
+                       ("check", "check a sample of document reads against the oracle"),
+                       ("search", "permission correctness, quality and latency of every search path")):
         c = sub.add_parser(name, help=text)
         c.add_argument("data", type=Path)
         c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
@@ -55,7 +57,12 @@ def main(argv=None) -> int:
 
     if a.cmd == "embed":
         from . import embed
-        meta = embed.compute(a.data, a.model, a.url, a.batch)
+        meta_path = a.data / "embeddings" / embed.slug(a.model) / "meta.json"
+        if meta_path.exists() and not a.force:
+            meta = embed.compute_questions(a.data, a.model, a.url)  # chunks are kept: they may be loaded already
+        else:
+            meta = embed.compute(a.data, a.model, a.url, a.batch)
+            meta = embed.compute_questions(a.data, a.model, a.url)
         print(json.dumps({k: meta[k] for k in ("model", "model_digest", "dim", "chunks", "compute_s", "chunks_per_s")},
                          indent=2))
         return 0
@@ -65,9 +72,16 @@ def main(argv=None) -> int:
         print(json.dumps(report, indent=2))
         ok = report["min_cosine"] >= 0.9999 and report["model_digest_now"] == report["model_digest_stored"]
         return 0 if ok else 1
-    if a.cmd in ("load", "check"):
+    if a.cmd in ("load", "check", "search"):
         from . import engine
         url = json.loads((a.run / "deployment.json").read_text())["engine_url"]
+        if a.cmd == "search":
+            from . import search
+            full = search.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
+                                  workers=a.workers)
+            print(json.dumps({k: full[k] for k in ("result", "calls", "elapsed_s", "auth_overhead", "paths")}, indent=2,
+                             sort_keys=True))
+            return 0 if full["result"] == "PASS" else 1
         if a.cmd == "load":
             report = engine.load(a.data, a.run, url, a.workers)
         else:

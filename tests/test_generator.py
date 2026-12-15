@@ -110,3 +110,17 @@ def test_engine_profile_has_no_read_deny(tmp_path):
     assert not [r for r in rows_ if any(a["access"] == "deny" for a in r["aces"])]
     kinds = {d["acl_kind"] for d in rows(tmp_path / "e/tree/documents.jsonl")}
     assert "user_list" in kinds and "deny_user" not in kinds
+
+
+def test_title_questions(corpus):
+    oracle = Oracle(corpus)
+    docs = {d["id"]: d for d in rows(corpus / "tree/documents.jsonl")}
+    qs = rows(corpus / "golden/title_questions.jsonl")
+    assert qs
+    for q in qs:
+        words = set(q["query"].lower().split())
+        for d in q["expected_doc_ids"]:
+            title = docs[d]["name"].lower().replace("-", " ").replace(".txt", "")
+            assert words <= set(title.split())
+        assert all(any(oracle.may_read(u, d) for d in q["expected_doc_ids"]) for u in q["users_with_access"])
+        assert not any(oracle.may_read(u, d) for u in q["users_without_access"] for d in q["expected_doc_ids"])

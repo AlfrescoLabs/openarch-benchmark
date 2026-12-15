@@ -158,3 +158,36 @@ def golden(world: World, facts: list[dict]) -> list[dict]:
             "users_without_access": [users[j] for j in rng.sample(others, min(GOLDEN_USERS, len(others)))],
         })
     return out
+
+
+def _tokens(text: str) -> frozenset[str]:
+    return frozenset("".join(c.lower() if c.isalnum() else " " for c in text).split())
+
+
+def title_golden(world: World) -> list[dict]:
+    """Title questions for HXQL full-text search, which covers names, titles and descriptions. Each query is the words
+    of one title without its number (document type, project or department, topic). The right documents are every
+    document whose title holds all those words, because full-text search needs every word."""
+    rng = stream(world.seed, "title-golden")
+    titles = {d.node.id: _tokens(d.name.removesuffix(".txt")) for d in world.documents}
+    groups: dict[str, list[str]] = {}
+    for d in world.documents:
+        groups.setdefault(f"{d.doc_type} {d.project or d.department} {d.topic}", []).append(d.node.id)
+    keys = sorted(groups)
+    n = min(len(keys), max(50, len(world.documents) // 20), GOLDEN_MAX)
+    users = world.directory.users
+    docs = {d.node.id: d for d in world.documents}
+    out = []
+    for i, query in enumerate(sorted(rng.sample(keys, n))):
+        words = _tokens(query)
+        expected = sorted(doc for doc, t in titles.items() if words <= t)
+        readers = sorted(set().union(*(docs[d].node.readers for d in expected)))
+        others = sorted(set(range(len(users))) - set(readers))
+        out.append({
+            "id": f"t{i + 1:05d}",
+            "query": query,
+            "expected_doc_ids": expected,
+            "users_with_access": [users[j] for j in rng.sample(readers, min(GOLDEN_USERS, len(readers)))],
+            "users_without_access": [users[j] for j in rng.sample(others, min(GOLDEN_USERS, len(others)))],
+        })
+    return out
