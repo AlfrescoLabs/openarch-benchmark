@@ -2,18 +2,20 @@
 
 For each search path and each number of concurrent users, every worker searches without pause for a fixed time,
 taking searches in turn from that path's list (every golden question, users who may read a right document), in a
-seeded shuffled order, so the mix does not depend on the corpus size. The run reports throughput and latency per
+seeded shuffled order, so the mix does not depend on the corpus size. The workers run in several client processes
+(THREADS_PER_PROCESS each), so the client does not limit the rate. The run reports throughput and latency per
 path and level, checks every result against the oracle (a leak fails the run), and samples CPU and memory of each
 container. The index sizes come at the end: OpenSearch from its _cat API, MongoDB from dbStats.
 """
 
 import json
+import multiprocessing
 import random
 import subprocess
 import threading
 import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 from .deploy import PROJECT
@@ -23,6 +25,9 @@ from .oracle import Oracle, _rows
 from .search import PRIVATE_PATHS, Searcher, percentiles
 
 LEVELS = (1, 8, 32)
+# One Python process drives at most this many concurrent searches. With more threads, one process is held by its
+# own interpreter lock (a vector search response is about 1 MB of JSON) and measures itself, not the engine.
+THREADS_PER_PROCESS = 4
 
 
 def _size(text: str) -> float:
@@ -90,12 +95,58 @@ def index_sizes(opensearch: str = "http://127.0.0.1:9200") -> dict:
     }
 
 
+def _split(level: int) -> list[int]:
+    """Threads per client process for one level: at most THREADS_PER_PROCESS each, spread evenly."""
+    procs = -(-level // THREADS_PER_PROCESS)
+    return [level // procs + (1 if k < level % procs else 0) for k in range(procs)]
+
+
+_child: dict = {}
+
+
+def _init_child(data: str, run: str, base: str, user_password: str) -> None:
+    _child.update(searcher=Searcher(Path(data), Path(run), base), qvec=Vectors(Path(data)).question_vectors(),
+                  base=base, password=user_password)
+
+
+def _warm(_: int) -> bool:
+    time.sleep(0.5)
+    return True
+
+
+def _drive(path: str, items: list, threads: int, start_at: float, end_at: float) -> list:
+    """One client process: `threads` workers search without pause from start_at to end_at (wall clock), taking
+    items in turn. Returns (ms, user, documents) per search; the parent checks the documents against the oracle."""
+    searcher, qvec = _child["searcher"], _child["qvec"]
+    lock, results, nxt = threading.Lock(), [], [0]
+
+    def worker():
+        clients: dict[str, Client] = {}
+        while time.time() < end_at:
+            with lock:
+                q, user = items[nxt[0] % len(items)]
+                nxt[0] += 1
+            client = clients.setdefault(user, Client(_child["base"], user, _child["password"]))
+            t = time.monotonic()
+            if path == "hxql_title":
+                docs = searcher.hxql_title(client, q["query"])
+            else:
+                docs = searcher.vector(client, qvec[q["id"]], q["question"] if path == "hybrid" else None)
+            ms = (time.monotonic() - t) * 1000
+            with lock:
+                results.append((ms, user, docs))
+
+    time.sleep(max(0.0, start_at - time.time()))
+    with ThreadPoolExecutor(threads) as pool:
+        for f in [pool.submit(worker) for _ in range(threads)]:
+            f.result()
+    return results
+
+
 def measure(data: Path, run: Path, base: str, user_password: str, seconds: int = 20,
             levels: tuple[int, ...] = LEVELS, out: str = "speed.json", seed: int = 1) -> dict:
     data, run = Path(data), Path(run)
     oracle = Oracle(data)
-    searcher = Searcher(data, run, base)
-    qvec = Vectors(data).question_vectors()
     tasks: dict[str, list] = {"hxql_title": [], "vector": [], "hybrid": []}
     for q in _rows(data / "golden/title_questions.jsonl"):
         tasks["hxql_title"] += [(q, u) for u in q["users_with_access"]]
@@ -105,40 +156,31 @@ def measure(data: Path, run: Path, base: str, user_password: str, seconds: int =
     for path, items in tasks.items():
         random.Random(f"{seed}:{path}").shuffle(items)
 
-    report = {"seconds_per_run": seconds, "paths": {}, "leaks": []}
-    with Sampler() as sampler:
+    procs = len(_split(max(levels)))
+    report = {"seconds_per_run": seconds, "threads_per_process": THREADS_PER_PROCESS, "paths": {}, "leaks": []}
+    ctx = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(procs, mp_context=ctx, initializer=_init_child,
+                             initargs=(str(data), str(run), base, user_password)) as clients, Sampler() as sampler:
+        # Start and load every client process before the first measured level.
+        list(clients.map(_warm, range(procs)))
         for path, items in tasks.items():
             report["paths"][path] = {"private": path in PRIVATE_PATHS, "levels": {}}
             for level in levels:
-                lock, results, nxt = threading.Lock(), [], [0]
-                deadline = time.monotonic() + seconds
-
-                def worker():
-                    clients: dict[str, Client] = {}
-                    while time.monotonic() < deadline:
-                        with lock:
-                            q, user = items[nxt[0] % len(items)]
-                            nxt[0] += 1
-                        client = clients.setdefault(user, Client(base, user, user_password))
-                        t = time.monotonic()
-                        if path == "hxql_title":
-                            docs = searcher.hxql_title(client, q["query"])
-                        else:
-                            docs = searcher.vector(client, qvec[q["id"]], q["question"] if path == "hybrid" else None)
-                        ms = (time.monotonic() - t) * 1000
-                        leaks = [d for d in docs if d is not None and not oracle.may_read(user, d)]
-                        with lock:
-                            results.append(ms)
-                            report["leaks"] += [{"level": level, "path": path, "user": user, "doc": d} for d in leaks]
-
-                started, t0 = time.monotonic(), time.time()
-                with ThreadPoolExecutor(level) as pool:
-                    for f in [pool.submit(worker) for _ in range(level)]:
-                        f.result()
-                elapsed = time.monotonic() - started
+                split = _split(level)
+                start_at = time.time() + 1.0
+                end_at = start_at + seconds
+                # Process k takes every len(split)-th item from k, so together they walk the shuffled list in turn.
+                futures = [clients.submit(_drive, path, items[k::len(split)], n, start_at, end_at)
+                           for k, n in enumerate(split)]
+                rows = [r for f in futures for r in f.result()]
+                elapsed = max(seconds, time.time() - start_at)
+                for _, user, docs in rows:
+                    report["leaks"] += [{"level": level, "path": path, "user": user, "doc": d}
+                                        for d in docs if d is not None and not oracle.may_read(user, d)]
+                ms = [r[0] for r in rows]
                 report["paths"][path]["levels"][str(level)] = {
-                    "searches": len(results), "per_s": round(len(results) / elapsed, 1), **percentiles(results),
-                    "resources": sampler.summary(since=t0),
+                    "searches": len(ms), "per_s": round(len(ms) / elapsed, 1), "client_processes": len(split),
+                    **percentiles(ms), "resources": sampler.summary(since=start_at),
                 }
     report["index_sizes"] = index_sizes()
     report["result"] = "FAIL" if report["leaks"] else "PASS"

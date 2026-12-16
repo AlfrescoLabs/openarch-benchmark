@@ -16,12 +16,14 @@ services:
       NUXEO_MONGODB_DBNAME: openarch
       OPENARCH_USERS_FILE: file:/etc/openarch/users.yml
       OPENARCH_HEAP: ${OPENARCH_HEAP:-}
+      OPENARCH_JAVA_OPTS: ${OPENARCH_JAVA_OPTS:-}
     # The heap flag only when the settings file sets one, so `defaults` keeps the image default.
+    # OPENARCH_JAVA_OPTS adds JVM flags for one-change experiments (for example engine properties as -D flags).
     entrypoint:
       - /bin/sh
       - -c
       - |-
-        JAVA_OPTIONS="-Daws.crt.libc=musl$${OPENARCH_HEAP:+ -Xmx$$OPENARCH_HEAP}"
+        JAVA_OPTIONS="-Daws.crt.libc=musl$${OPENARCH_HEAP:+ -Xmx$$OPENARCH_HEAP}$${OPENARCH_JAVA_OPTS:+ $$OPENARCH_JAVA_OPTS}"
         export JAVA_OPTIONS
         exec /bin/sh /deployments/run-java.sh
     volumes:
