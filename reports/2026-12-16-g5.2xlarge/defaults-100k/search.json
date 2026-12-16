@@ -1,0 +1,113 @@
+{
+  "auth_overhead": {
+    "auth_ms": 73.1,
+    "authenticated_ms": 74.1,
+    "public_ms": 1.0
+  },
+  "calls": 27944,
+  "elapsed_s": 2046.0,
+  "leaks": [],
+  "misses": [
+    {
+      "doc": "d0023381",
+      "path": "vector",
+      "question": "q00371",
+      "user": "yara.haas"
+    },
+    {
+      "doc": "d0023381",
+      "path": "vector",
+      "question": "q00371",
+      "user": "ines.ruiz"
+    },
+    {
+      "doc": "d0023381",
+      "path": "vector",
+      "question": "q00371",
+      "user": "umar.jurado"
+    },
+    {
+      "doc": "d0091345",
+      "path": "vector",
+      "question": "q01807",
+      "user": "zeno.lopes"
+    },
+    {
+      "doc": "d0091345",
+      "path": "vector",
+      "question": "q01807",
+      "user": "dana.petrov"
+    },
+    {
+      "doc": "d0091345",
+      "path": "vector",
+      "question": "q01807",
+      "user": "elin.quist"
+    }
+  ],
+  "paths": {
+    "hxql_title": {
+      "latency": {
+        "n": 13946,
+        "p50_ms": 82.8,
+        "p95_ms": 92.9,
+        "p99_ms": 97.9
+      },
+      "leaks": 0,
+      "misses": 0,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.902,
+        "hit@10": 0.997,
+        "hit@5": 0.9875,
+        "mrr": 0.9368,
+        "ndcg": 0.9517,
+        "searches": 2000
+      },
+      "quality_readers": {
+        "hit@1": 0.9088,
+        "hit@10": 0.9987,
+        "hit@5": 0.9932,
+        "mrr": 0.9417,
+        "ndcg": 0.9558,
+        "searches": 6000
+      },
+      "reader_checks": 16557,
+      "results_outside_corpus": 0,
+      "searches": 13946
+    },
+    "vector": {
+      "latency": {
+        "n": 13998,
+        "p50_ms": 232.7,
+        "p95_ms": 270.0,
+        "p99_ms": 290.8
+      },
+      "leaks": 0,
+      "misses": 6,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.385,
+        "hit@10": 0.7895,
+        "hit@5": 0.7035,
+        "mrr": 0.5161,
+        "ndcg": 0.5822,
+        "searches": 2000
+      },
+      "quality_readers": {
+        "hit@1": 0.5027,
+        "hit@10": 0.8793,
+        "hit@5": 0.8264,
+        "mrr": 0.634,
+        "ndcg": 0.6941,
+        "searches": 5998
+      },
+      "reader_checks": 4736,
+      "results_outside_corpus": 0,
+      "searches": 13998
+    }
+  },
+  "result": "PASS",
+  "top": 10,
+  "vector_hits": 50
+}

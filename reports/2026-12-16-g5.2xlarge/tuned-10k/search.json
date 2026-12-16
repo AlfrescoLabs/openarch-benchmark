@@ -1,0 +1,83 @@
+{
+  "auth_overhead": {
+    "auth_ms": 72.8,
+    "authenticated_ms": 73.7,
+    "public_ms": 0.9
+  },
+  "calls": 6888,
+  "elapsed_s": 476.4,
+  "leaks": [],
+  "misses": [
+    {
+      "doc": "d0009634",
+      "path": "vector",
+      "question": "q00487",
+      "user": "boris.lind"
+    }
+  ],
+  "paths": {
+    "hxql_title": {
+      "latency": {
+        "n": 3394,
+        "p50_ms": 81.2,
+        "p95_ms": 90.9,
+        "p99_ms": 94.2
+      },
+      "leaks": 0,
+      "misses": 0,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.826,
+        "hit@10": 0.964,
+        "hit@5": 0.944,
+        "mrr": 0.8709,
+        "ndcg": 0.8935,
+        "searches": 500
+      },
+      "quality_readers": {
+        "hit@1": 0.8672,
+        "hit@10": 0.9967,
+        "hit@5": 0.9913,
+        "mrr": 0.916,
+        "ndcg": 0.9361,
+        "searches": 1499
+      },
+      "reader_checks": 3486,
+      "results_outside_corpus": 0,
+      "searches": 3394
+    },
+    "vector": {
+      "latency": {
+        "n": 3494,
+        "p50_ms": 219.0,
+        "p95_ms": 239.5,
+        "p99_ms": 251.8
+      },
+      "leaks": 0,
+      "misses": 1,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.46,
+        "hit@10": 0.86,
+        "hit@5": 0.796,
+        "mrr": 0.5951,
+        "ndcg": 0.6596,
+        "searches": 500
+      },
+      "quality_readers": {
+        "hit@1": 0.5054,
+        "hit@10": 0.8842,
+        "hit@5": 0.8246,
+        "mrr": 0.6398,
+        "ndcg": 0.6997,
+        "searches": 1494
+      },
+      "reader_checks": 1285,
+      "results_outside_corpus": 0,
+      "searches": 3494
+    }
+  },
+  "result": "PASS",
+  "top": 10,
+  "vector_hits": 50
+}

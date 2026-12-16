@@ -7,7 +7,7 @@ A benchmark for [Hyland OpenArch](https://github.com/hyland/OpenArch) that anyon
 
 ## Status
 
-In development. The generator runs locally. The reference deployment, the loader, the measures and the EC2 environment are not built yet. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
+Version 0.1. The generator, the embeddings step, the reference deployment, the loader and the measures work, and one command runs them all on one machine. The first results are below. The EC2 environment as code (separate benchmark and load machines, cost guard) is not built yet. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
 
 ## What it measures
 
@@ -28,7 +28,7 @@ Each measure runs at 10 thousand and 100 thousand documents, with two settings f
 - **Synthetic data only.** A seeded generator makes every document, user and group. No real documents, names or customer data.
 - **Everything pinned.** The report lists the image digests, the settings, the embedding model and its digest, the EC2 instance types, the region and the machine image.
 - **Same input every run.** Embeddings are computed once per corpus with a local model and stored next to it, so every run loads the same vectors.
-- **Cost guard.** Each run prints a cost estimate first, and every environment stops itself after a time limit.
+- **Cost guard (with the EC2 environment).** Each run prints a cost estimate first, and every environment stops itself after a time limit.
 - **Any leak fails the run.** A result that a user may not read is never reported as a small number.
 
 ## Generate a corpus
@@ -44,7 +44,7 @@ uv run pytest
 
 The output folder holds the users and groups, the folders and documents with their access entries, the text of each document version, the oracle (the readers of each document) and the golden set. `manifest.json` lists the counts and the SHA-256 of every file. The same seed gives byte-identical output.
 
-The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly or through a group) decides. A level that does not inherit stops the walk. No matching entry means no access. The default profile, `engine`, uses only allow entries and folders that do not inherit, which is what Hyland OpenArch stores. The `full` profile adds deny entries; at one level, deny wins over allow.
+The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly or through a group) decides. A level that does not inherit stops the walk. No matching entry means no access. The default profile, `engine`, uses allow entries and folders that do not inherit. The `full` profile adds deny entries; at one level, deny wins over allow.
 
 ## Compute the embeddings
 
@@ -84,6 +84,55 @@ uv run oabench search data/engine-10k-s42 --run results/run1
 ```
 
 Runs every golden question as the administrator, as users who may read a right document and as users who may read none, through HXQL full-text search (title questions) and vector search (body questions). It writes `search.json` with leaks and misses against the oracle, hit rate, MRR and nDCG, latency, and the time the engine spends on authentication per request. Any leak fails the run.
+
+```bash
+uv run oabench speed data/engine-10k-s42 --run results/run1
+```
+
+Each search path runs on its own at 1, 8 and 32 concurrent users, 20 seconds per level, with the questions in a seeded random order. The client runs in several processes (4 users each), so one Python process does not limit the rate. `speed.json` has the throughput, the latency and the CPU and memory of each container per level. Every result is checked against the oracle here too.
+
+## Full run
+
+```bash
+uv run oabench run data/engine-10k-s42 --run results/run1 --settings defaults   # or tuned
+```
+
+Starts a fresh deployment, loads the corpus, checks reads, runs the search and speed measures, then stops the deployment and removes its data. `summary.json` in the run folder has the result (PASS or FAIL), every number and every version. A 100 thousand document run takes about 3 hours on an 8 vCPU machine.
+
+## Results
+
+First results, 16 December 2026. One run per corpus size and settings file, seed 42.
+
+- **Machine:** one Amazon EC2 g5.2xlarge in eu-west-1 (8 vCPU, 32 GB memory, Ubuntu 24.04, Docker 29.4). The GPU is not used: the question vectors are stored with the corpus. The load client runs on the same machine, so it takes CPU from the engine. Numbers with a separate load machine will come with the EC2 environment.
+- **Versions:** engine `ghcr.io/hyland/openarch-app-jvm:1.0.959` (`sha256:ba6d078b...`), MongoDB 7.0.39, OpenSearch 2.19.6, all pinned by digest in [deploy/versions.env](deploy/versions.env). Embeddings: `ai/mxbai-embed-large` (1024 dimensions) on Docker Model Runner.
+- **Corpus at 100 thousand:** 1,000 users, 1,094 groups, 5,026 folders, 100,000 documents with 116,414 versions, 14,617 access lists. 10 thousand has the same shape.
+
+### Permission correctness
+
+No leak: 88,714 searches (69,664 in the search measure, 19,050 in the speed measure), every result checked against the oracle. No user got a document they may not read. Reads of single documents matched the oracle on every sampled pair.
+
+Vector search sometimes leaves out a document that the user may read and that the administrator gets for the same question: 0 to 1 of about 1,280 checks at 10 thousand, 3 to 6 of about 4,730 checks at 100 thousand (up to 0.13%). HXQL full-text search had no miss.
+
+### Speed and quality
+
+| | 10K defaults | 10K tuned | 100K defaults | 100K tuned |
+| --- | --- | --- | --- | --- |
+| Load, documents per second (16 writers) | 16.0 | 16.8 | 17.2 | 17.3 |
+| HXQL latency p50 / p95, 1 user (ms) | 86 / 97 | 81 / 91 | 83 / 93 | 81 / 90 |
+| Vector latency p50 / p95, 1 user (ms) | 231 / 349 | 219 / 240 | 233 / 270 | 233 / 261 |
+| HXQL searches per second, 8 users | 81 | 81 | 79 | 80 |
+| Vector searches per second, 8 users | 28 | 29 | 25 | 26 |
+| HXQL hit@10 / MRR (title questions) | 1.00 / 0.92 | 1.00 / 0.92 | 1.00 / 0.94 | 1.00 / 0.94 |
+| Vector hit@10 / MRR (body questions) | 0.88 / 0.64 | 0.88 / 0.64 | 0.88 / 0.63 | 0.88 / 0.63 |
+| Vector index size (GB) | 0.47 | 0.47 | 3.85 | 4.08 |
+| OpenSearch memory, max (GB) | 1.7 | 9.4 | 1.8 | 9.7 |
+
+- Latency barely grows from 10 thousand to 100 thousand documents.
+- The tuned settings (larger heaps and MongoDB cache) give no gain up to 100 thousand documents, while OpenSearch uses about 9.5 GB instead of 1.8 GB. The defaults of the Hyland OpenArch compose files are enough at this size.
+- The load and the searches are limited by the engine CPU. At 32 users the rate does not grow past the 8 user numbers, because the machine is full (the containers use about 6 of the 8 vCPUs and the load client the rest), so 32 users is not in the table.
+- Every request with HTTP Basic authentication checks the password hash again: about 70 ms of each request on this machine. It is part of every latency above.
+
+The reports are in [reports/2026-12-16-g5.2xlarge/](reports/2026-12-16-g5.2xlarge/), one folder per run: `summary.json` with every number, `deployment.json` with every version and setting, and the raw report of each measure.
 
 ## How it works
 

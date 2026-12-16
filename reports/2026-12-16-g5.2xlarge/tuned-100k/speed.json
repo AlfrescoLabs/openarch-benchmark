@@ -1,0 +1,208 @@
+{
+  "index_sizes": {
+    "mongodb": {
+      "data_bytes": 329229194,
+      "index_bytes": 281059328,
+      "objects": {
+        "high": 0,
+        "low": 605959,
+        "unsigned": false
+      },
+      "storage_bytes": 171945984
+    },
+    "opensearch": {
+      "nuxeo": {
+        "bytes": 458133833,
+        "docs": 205026
+      },
+      "nuxeo_configuration": {
+        "bytes": 208,
+        "docs": 0
+      },
+      "nuxeo_embeddings": {
+        "bytes": 4075397814,
+        "docs": 128116
+      },
+      "nuxeo_vocabularies": {
+        "bytes": 208,
+        "docs": 0
+      },
+      "top_queries-2026.12.16-19078": {
+        "bytes": 662623,
+        "docs": 682
+      }
+    }
+  },
+  "leaks": [],
+  "paths": {
+    "hxql_title": {
+      "levels": {
+        "1": {
+          "client_processes": 1,
+          "n": 253,
+          "p50_ms": 79.0,
+          "p95_ms": 80.2,
+          "p99_ms": 81.5,
+          "per_s": 12.6,
+          "resources": {
+            "mongodb": {
+              "cpu_avg_pct": 2.0,
+              "cpu_max_pct": 2.1,
+              "mem_max_mb": 1979
+            },
+            "openarch": {
+              "cpu_avg_pct": 97.4,
+              "cpu_max_pct": 99.0,
+              "mem_max_mb": 1558
+            },
+            "opensearch": {
+              "cpu_avg_pct": 3.5,
+              "cpu_max_pct": 3.8,
+              "mem_max_mb": 9601
+            }
+          },
+          "searches": 253
+        },
+        "32": {
+          "client_processes": 8,
+          "n": 1700,
+          "p50_ms": 362.5,
+          "p95_ms": 627.7,
+          "p99_ms": 712.0,
+          "per_s": 84.2,
+          "resources": {
+            "mongodb": {
+              "cpu_avg_pct": 9.9,
+              "cpu_max_pct": 10.6,
+              "mem_max_mb": 1979
+            },
+            "openarch": {
+              "cpu_avg_pct": 753.4,
+              "cpu_max_pct": 757.8,
+              "mem_max_mb": 1549
+            },
+            "opensearch": {
+              "cpu_avg_pct": 22.8,
+              "cpu_max_pct": 24.0,
+              "mem_max_mb": 9601
+            }
+          },
+          "searches": 1700
+        },
+        "8": {
+          "client_processes": 2,
+          "n": 1613,
+          "p50_ms": 98.1,
+          "p95_ms": 110.0,
+          "p99_ms": 125.0,
+          "per_s": 80.3,
+          "resources": {
+            "mongodb": {
+              "cpu_avg_pct": 10.1,
+              "cpu_max_pct": 10.1,
+              "mem_max_mb": 1979
+            },
+            "openarch": {
+              "cpu_avg_pct": 716.5,
+              "cpu_max_pct": 724.9,
+              "mem_max_mb": 1547
+            },
+            "opensearch": {
+              "cpu_avg_pct": 22.6,
+              "cpu_max_pct": 22.8,
+              "mem_max_mb": 9601
+            }
+          },
+          "searches": 1613
+        }
+      },
+      "private": false
+    },
+    "vector": {
+      "levels": {
+        "1": {
+          "client_processes": 1,
+          "n": 96,
+          "p50_ms": 208.4,
+          "p95_ms": 219.1,
+          "p99_ms": 232.2,
+          "per_s": 4.8,
+          "resources": {
+            "mongodb": {
+              "cpu_avg_pct": 6.9,
+              "cpu_max_pct": 11.2,
+              "mem_max_mb": 1978
+            },
+            "openarch": {
+              "cpu_avg_pct": 52.3,
+              "cpu_max_pct": 54.0,
+              "mem_max_mb": 1588
+            },
+            "opensearch": {
+              "cpu_avg_pct": 38.0,
+              "cpu_max_pct": 40.7,
+              "mem_max_mb": 9601
+            }
+          },
+          "searches": 96
+        },
+        "32": {
+          "client_processes": 8,
+          "n": 555,
+          "p50_ms": 1053.2,
+          "p95_ms": 2531.8,
+          "p99_ms": 3183.4,
+          "per_s": 26.6,
+          "resources": {
+            "mongodb": {
+              "cpu_avg_pct": 29.0,
+              "cpu_max_pct": 29.7,
+              "mem_max_mb": 1976
+            },
+            "openarch": {
+              "cpu_avg_pct": 379.9,
+              "cpu_max_pct": 394.7,
+              "mem_max_mb": 1864
+            },
+            "opensearch": {
+              "cpu_avg_pct": 289.8,
+              "cpu_max_pct": 301.8,
+              "mem_max_mb": 9595
+            }
+          },
+          "searches": 555
+        },
+        "8": {
+          "client_processes": 2,
+          "n": 529,
+          "p50_ms": 300.0,
+          "p95_ms": 349.0,
+          "p99_ms": 370.9,
+          "per_s": 26.2,
+          "resources": {
+            "mongodb": {
+              "cpu_avg_pct": 26.9,
+              "cpu_max_pct": 28.1,
+              "mem_max_mb": 1978
+            },
+            "openarch": {
+              "cpu_avg_pct": 363.7,
+              "cpu_max_pct": 365.1,
+              "mem_max_mb": 1601
+            },
+            "opensearch": {
+              "cpu_avg_pct": 269.8,
+              "cpu_max_pct": 274.0,
+              "mem_max_mb": 9601
+            }
+          },
+          "searches": 529
+        }
+      },
+      "private": false
+    }
+  },
+  "result": "PASS",
+  "seconds_per_run": 20,
+  "threads_per_process": 4
+}

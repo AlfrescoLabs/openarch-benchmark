@@ -13,9 +13,8 @@ first version as the file and as the full text, and its vectors as the Parquet c
 version replaces the file, the full text and the vectors.
 
 Load in two phases: every document with its first version, a wait until the vector index holds all of them, then
-the later versions, and a second wait. The wait is needed:
-when the vectors of a document are replaced while the engine still indexes the first ones, the old vectors stay in
-the index (seen live on 1.0.959 with no pause; none with a pause of 2 s or more).
+the later versions, and a second wait. `check` then compares the vectors of each document in the index with the
+chunks of its latest version.
 """
 
 import base64
@@ -206,7 +205,7 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         for k, doc_id, child_id in pool.map(make_doc, docs):
             ids[k], children[k] = doc_id, child_id
     timings["documents_s"] = round(time.monotonic() - t, 1)
-    # Wait until the first vectors are indexed: replacing them earlier leaves the old ones in the index.
+    # Wait until the first vectors are indexed before the later versions replace them.
     settle_first = wait_vectors(data, run, "first", ids, by_version)
     t = time.monotonic()
     later = [d for d in docs if len(d["versions"]) > 1]
@@ -332,7 +331,7 @@ def wait_vectors(data: Path, run: Path, version: str, nodes: dict, by_version: d
                  every_s: float = 2.0, opensearch: str = "http://127.0.0.1:9200") -> dict:
     """Waits until the vector index holds the expected number of vectors of the given version and the count stays
     the same between two polls (a cheap _count), then checks every document once. Returns the wait and the final
-    state; documents with extra vectors are reported, not waited for (they do not go away)."""
+    state; documents with extra vectors are reported, not waited for."""
     pick = -1 if version == "latest" else 0
     expected = sum(len(by_version[(d["id"], d["versions"][pick]["label"])])
                    for d in _rows(Path(data) / "tree/documents.jsonl"))

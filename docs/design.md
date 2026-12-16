@@ -28,10 +28,12 @@ The benchmark owns its deployment: one Docker Compose file in this repository, b
 - Two settings files, and every run says which one it used:
   - `defaults`: the values of the compose files in the Hyland OpenArch repository (for example, an OpenSearch heap
     of 512 MB).
-  - `tuned`: values sized for the machine (heaps, MongoDB cache, OpenSearch shards and refresh). Each value has a
-    one-line reason in the file.
+  - `tuned`: values sized for a machine with 32 GB of memory (engine heap, MongoDB cache, OpenSearch heap). Each
+    value has a one-line reason in the file. One-change experiments live in `deploy/settings/experiments/`, each
+    with its result written in the file.
 - The benchmark machine and the load machine are separate on EC2, so load generation does not take resources from
-  the engine. On a laptop, both run on one machine and the report says so.
+  the engine. On one machine (a laptop, or the first results), both share it and the report says so. The load
+  client runs in several processes, so the client itself does not limit the rate.
 
 ```mermaid
 flowchart LR
@@ -49,8 +51,7 @@ flowchart LR
 
 - A seeded generator makes the users, groups, folders, documents, versions, access lists, the oracle (who may read
   what) and the golden set (questions with one right document). The same seed gives byte-identical files.
-- Access lists use only what Hyland OpenArch stores: allow entries for users and groups, and folders that do not
-  inherit. Groups are written flat into the users file of the engine; the oracle resolves nested groups the same
+- Access lists use allow entries for users and groups, and folders that do not inherit. Groups are written flat into the users file of the engine; the oracle resolves nested groups the same
   way, so the result is equal.
 - Text is plain text. Office and PDF files are out of scope for the first version.
 
@@ -72,15 +73,17 @@ The engine stores and searches vectors, but does not compute them. The benchmark
 | Search quality | Hit rate at 1, 5 and 10, MRR and nDCG on the golden set, for each user who may read the right document. |
 | Resources and cost | CPU, memory and disk per container, index size in OpenSearch and MongoDB, EC2 cost per run. |
 
-Each measure runs at least twice on a fresh deployment, and the report shows the spread.
+Each measure runs at least twice on a fresh deployment, and the report shows the spread. The first results have
+one run per corpus size and settings file.
 
 ## Results
 
-Findings go to the Hyland OpenArch team first. The method and the numbers become public after that.
+The numbers and the reports are public, in the README and in `reports/`. Engine findings go to the Hyland
+OpenArch team first.
 
 ## Open points
 
-- EC2 instance types and region.
-- The engine version to pin for the first report.
+- EC2 instance types for the benchmark and load machines (the first results used one g5.2xlarge in eu-west-1).
 - How many users the users file can hold before startup or login slows down.
-- The settings of the `tuned` file, from a first round of measurements.
+- The `tuned` file: the first round showed no gain over the defaults up to 100 thousand documents, so its values
+  need a reason from 1 million documents or from more concurrent users.

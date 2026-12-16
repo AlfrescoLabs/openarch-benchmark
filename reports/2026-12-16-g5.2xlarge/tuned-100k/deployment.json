@@ -1,0 +1,34 @@
+{
+  "applied_after_start": {},
+  "bcrypt_cost": 10,
+  "corpus": {
+    "golden/questions.jsonl": "106bcf6e727cb8f5e53154e41e7d442d7141bc50ea71a6e51378ccbdaef22b26",
+    "golden/title_questions.jsonl": "e339ce94e7788a025089e4e87dfec60d1a5f1a62c8c466713131b3a88d9f8240",
+    "oracle/readers.jsonl": "f181ca71b9d4fb8904b3322185e84ff2c37459ed83dcf79a4235fdcc44e86104",
+    "tree/documents.jsonl": "8d9a17e5cb8f610ff657b137aabbaef1fe3d843f0955437576cc95a2274d4f95",
+    "tree/folders.jsonl": "0acdccfb0d15f86579dc86499ea06de945bd7e54251160e19e64b60637e7e070",
+    "world/groups.jsonl": "d24816120ea9f4bf162ce26b9fd9a7cc39d5e3bd4d4779059774d3d892cfc651",
+    "world/users.jsonl": "d98a654b7b2d3d221590809273f5631196c0386c931446c5c08f696ba5a7f552"
+  },
+  "engine_url": "http://127.0.0.1:8090",
+  "images": {
+    "ENGINE_IMAGE": "ghcr.io/hyland/openarch-app-jvm:1.0.959@sha256:ba6d078b8c4092d71ac1c7179633ee9bc392bdc92a14a38cbe32a09868067a39",
+    "MONGODB_IMAGE": "mongo:7.0.39@sha256:9bdaeb6dac6e7e762e84e2f84103d1f9bb078fa1ba6bde8bb9d2274f655ad173",
+    "OPENSEARCH_IMAGE": "opensearchproject/opensearch:2.19.6@sha256:8690b204fe914c60ca76d451ac73bc0481e034d32d3779944c8caca56a2b003f"
+  },
+  "machine": {
+    "arch": "x86_64",
+    "cpus": 8,
+    "memory_bytes": 33258897408,
+    "os": "Ubuntu 24.04.4 LTS"
+  },
+  "settings": "tuned",
+  "settings_values": {
+    "MONGODB_CACHE_GB": "4",
+    "OPENARCH_HEAP": "6g",
+    "OPENSEARCH_HEAP": "8g",
+    "SETTINGS_NAME": "tuned"
+  },
+  "start_s": 34.3,
+  "started_at": "2026-12-16T14:05:15Z"
+}

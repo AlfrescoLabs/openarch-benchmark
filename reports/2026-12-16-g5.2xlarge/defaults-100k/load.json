@@ -1,0 +1,51 @@
+{
+  "counts": {
+    "chunks": 149157,
+    "documents": 100000,
+    "folders": 5026,
+    "versions": 116414
+  },
+  "documents_per_s": 17.2,
+  "documents_per_s_searchable": 15.9,
+  "embedding_type": "ai-mxbai-embed-large",
+  "new_versions_per_s": 16.5,
+  "resources": {
+    "mongodb": {
+      "cpu_avg_pct": 79.2,
+      "cpu_max_pct": 164.7,
+      "mem_max_mb": 1470
+    },
+    "openarch": {
+      "cpu_avg_pct": 595.6,
+      "cpu_max_pct": 742.5,
+      "mem_max_mb": 2162
+    },
+    "opensearch": {
+      "cpu_avg_pct": 31.0,
+      "cpu_max_pct": 314.2,
+      "mem_max_mb": 1773
+    }
+  },
+  "root": "/oabench-engine-100k-s42",
+  "timings": {
+    "documents_s": 5812.3,
+    "folders_s": 74.0,
+    "index_wait_s": 0.1,
+    "new_versions_s": 995.9
+  },
+  "vectors_settle": {
+    "after_first_versions": {
+      "expected_vectors": 128004,
+      "extra": 0,
+      "missing": 0,
+      "wait_s": 483.2
+    },
+    "after_new_versions": {
+      "expected_vectors": 128116,
+      "extra": 0,
+      "missing": 0,
+      "wait_s": 260.7
+    }
+  },
+  "workers": 16
+}

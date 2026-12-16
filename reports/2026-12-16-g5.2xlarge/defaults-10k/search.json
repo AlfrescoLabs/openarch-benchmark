@@ -1,0 +1,76 @@
+{
+  "auth_overhead": {
+    "auth_ms": 74.2,
+    "authenticated_ms": 75.2,
+    "public_ms": 1.0
+  },
+  "calls": 6888,
+  "elapsed_s": 526.2,
+  "leaks": [],
+  "misses": [],
+  "paths": {
+    "hxql_title": {
+      "latency": {
+        "n": 3394,
+        "p50_ms": 86.1,
+        "p95_ms": 96.5,
+        "p99_ms": 106.9
+      },
+      "leaks": 0,
+      "misses": 0,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.838,
+        "hit@10": 0.956,
+        "hit@5": 0.944,
+        "mrr": 0.8794,
+        "ndcg": 0.8982,
+        "searches": 500
+      },
+      "quality_readers": {
+        "hit@1": 0.8739,
+        "hit@10": 0.996,
+        "hit@5": 0.986,
+        "mrr": 0.9183,
+        "ndcg": 0.9375,
+        "searches": 1499
+      },
+      "reader_checks": 3505,
+      "results_outside_corpus": 0,
+      "searches": 3394
+    },
+    "vector": {
+      "latency": {
+        "n": 3494,
+        "p50_ms": 231.2,
+        "p95_ms": 348.8,
+        "p99_ms": 424.7
+      },
+      "leaks": 0,
+      "misses": 0,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.458,
+        "hit@10": 0.856,
+        "hit@5": 0.794,
+        "mrr": 0.5932,
+        "ndcg": 0.6573,
+        "searches": 500
+      },
+      "quality_readers": {
+        "hit@1": 0.506,
+        "hit@10": 0.8849,
+        "hit@5": 0.8253,
+        "mrr": 0.6405,
+        "ndcg": 0.7003,
+        "searches": 1494
+      },
+      "reader_checks": 1279,
+      "results_outside_corpus": 0,
+      "searches": 3494
+    }
+  },
+  "result": "PASS",
+  "top": 10,
+  "vector_hits": 50
+}
