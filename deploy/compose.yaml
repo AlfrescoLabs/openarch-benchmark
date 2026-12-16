@@ -90,7 +90,12 @@ services:
       retries: 30
       start_period: 30s
 
+# Each volume records the run folder that created it, so 'oabench deploy up' can refuse to reuse the data of
+# another run (all runs share one project name).
 volumes:
   openarch-data:
+    labels: {oabench.run: "${RUN_DIR:?}"}
   mongodb-data:
+    labels: {oabench.run: "${RUN_DIR:?}"}
   opensearch-data:
+    labels: {oabench.run: "${RUN_DIR:?}"}

@@ -12,7 +12,7 @@ from . import deploy, engine, search, speed
 
 
 def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int = 8090, workers: int = 8,
-        speed_seconds: int = 30, keep: bool = False, log=print) -> dict:
+        speed_seconds: int = 20, keep: bool = False, log=print) -> dict:
     data, run_dir = Path(data), Path(run_dir)
     if run_dir.exists() and any(run_dir.iterdir()):
         raise RuntimeError(f"{run_dir} is not empty; use a new run folder")
@@ -56,8 +56,8 @@ def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int 
                        "quality_readers": v["quality_readers"], "latency": v["latency"]}
                    for p, v in se["paths"].items()},
         "auth_overhead": se["auth_overhead"],
-        "speed": {lv: {k: v[k] for k in ("per_s", "p50_ms", "p95_ms", "p99_ms", "resources")}
-                  for lv, v in sp["levels"].items()},
+        "speed": {path: {lv: {k: v[k] for k in ("per_s", "p50_ms", "p95_ms", "p99_ms", "resources")}
+                         for lv, v in pv["levels"].items()} for path, pv in sp["paths"].items()},
         "index_sizes": sp["index_sizes"],
         "result": "PASS" if (se["result"] == sp["result"] == "PASS" and not ck["mismatches"]) else "FAIL",
         "total_s": round(time.monotonic() - started, 1),

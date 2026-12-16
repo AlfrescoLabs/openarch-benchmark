@@ -17,3 +17,18 @@ def test_users_file(tmp_path):
     assert '"all-staff"' in block and '"dept-finance"' in block
     hashed = block.split('"{bcrypt}')[1].split('"')[0]
     assert bcrypt.checkpw(b"secret-pw", hashed.encode())
+
+
+def test_up_refuses_volumes_of_another_run(tmp_path, monkeypatch):
+    import pytest
+
+    from oabench import deploy
+
+    class Done:
+        stdout = ""
+        returncode = 0
+
+    monkeypatch.setattr(deploy, "_compose", lambda *a, **k: Done())
+    monkeypatch.setattr(deploy, "volume_owners", lambda: {"mongodb-data": "/elsewhere/run-a"})
+    with pytest.raises(RuntimeError, match="another run"):
+        deploy.up(tmp_path / "c", tmp_path / "run-b", "defaults", 8090, "pw")

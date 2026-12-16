@@ -1,13 +1,14 @@
 """Search speed under load, and the resources of the deployment.
 
-For each number of concurrent users, every worker searches without pause for a fixed time, taking searches in turn
-from one list (every path, every golden question, users who may read a right document). The run reports
-throughput and latency per level and path, checks every result against the oracle (a leak fails the run), and
-samples CPU and memory of each container. The index sizes come at the end: OpenSearch from its _cat API, MongoDB from
-dbStats.
+For each search path and each number of concurrent users, every worker searches without pause for a fixed time,
+taking searches in turn from that path's list (every golden question, users who may read a right document), in a
+seeded shuffled order, so the mix does not depend on the corpus size. The run reports throughput and latency per
+path and level, checks every result against the oracle (a leak fails the run), and samples CPU and memory of each
+container. The index sizes come at the end: OpenSearch from its _cat API, MongoDB from dbStats.
 """
 
 import json
+import random
 import subprocess
 import threading
 import time
@@ -89,58 +90,56 @@ def index_sizes(opensearch: str = "http://127.0.0.1:9200") -> dict:
     }
 
 
-def measure(data: Path, run: Path, base: str, user_password: str, seconds: int = 30,
-            levels: tuple[int, ...] = LEVELS, out: str = "speed.json") -> dict:
+def measure(data: Path, run: Path, base: str, user_password: str, seconds: int = 20,
+            levels: tuple[int, ...] = LEVELS, out: str = "speed.json", seed: int = 1) -> dict:
     data, run = Path(data), Path(run)
     oracle = Oracle(data)
     searcher = Searcher(data, run, base)
     qvec = Vectors(data).question_vectors()
-    tasks = []
+    tasks: dict[str, list] = {"hxql_title": [], "vector": [], "hybrid": []}
     for q in _rows(data / "golden/title_questions.jsonl"):
-        tasks += [("hxql_title", q, u) for u in q["users_with_access"]]
+        tasks["hxql_title"] += [(q, u) for u in q["users_with_access"]]
     for q in _rows(data / "golden/questions.jsonl"):
-        tasks += [(p, q, u) for p in ("vector", "hybrid") for u in q["users_with_access"]]
+        for path in ("vector", "hybrid"):
+            tasks[path] += [(q, u) for u in q["users_with_access"]]
+    for path, items in tasks.items():
+        random.Random(f"{seed}:{path}").shuffle(items)
 
-    report = {"seconds_per_level": seconds, "levels": {}, "leaks": []}
+    report = {"seconds_per_run": seconds, "paths": {}, "leaks": []}
     with Sampler() as sampler:
-        for level in levels:
-            lock, results, nxt = threading.Lock(), [], [0]
-            deadline = time.monotonic() + seconds
+        for path, items in tasks.items():
+            report["paths"][path] = {"private": path in PRIVATE_PATHS, "levels": {}}
+            for level in levels:
+                lock, results, nxt = threading.Lock(), [], [0]
+                deadline = time.monotonic() + seconds
 
-            def worker():
-                client_cache: dict[str, Client] = {}
-                while time.monotonic() < deadline:
-                    with lock:
-                        path, q, user = tasks[nxt[0] % len(tasks)]
-                        nxt[0] += 1
-                    client = client_cache.setdefault(user, Client(base, user, user_password))
-                    t = time.monotonic()
-                    if path == "hxql_title":
-                        docs = searcher.hxql_title(client, q["query"])
-                    else:
-                        docs = searcher.vector(client, qvec[q["id"]], q["question"] if path == "hybrid" else None)
-                    ms = (time.monotonic() - t) * 1000
-                    leaks = [d for d in docs if d is not None and not oracle.may_read(user, d)]
-                    with lock:
-                        results.append((path, ms))
-                        report["leaks"] += [{"level": level, "path": path, "user": user, "doc": d} for d in leaks]
+                def worker():
+                    clients: dict[str, Client] = {}
+                    while time.monotonic() < deadline:
+                        with lock:
+                            q, user = items[nxt[0] % len(items)]
+                            nxt[0] += 1
+                        client = clients.setdefault(user, Client(base, user, user_password))
+                        t = time.monotonic()
+                        if path == "hxql_title":
+                            docs = searcher.hxql_title(client, q["query"])
+                        else:
+                            docs = searcher.vector(client, qvec[q["id"]], q["question"] if path == "hybrid" else None)
+                        ms = (time.monotonic() - t) * 1000
+                        leaks = [d for d in docs if d is not None and not oracle.may_read(user, d)]
+                        with lock:
+                            results.append(ms)
+                            report["leaks"] += [{"level": level, "path": path, "user": user, "doc": d} for d in leaks]
 
-            started = time.monotonic()
-            t0 = time.time()
-            with ThreadPoolExecutor(level) as pool:
-                for f in [pool.submit(worker) for _ in range(level)]:
-                    f.result()
-            elapsed = time.monotonic() - started
-            per_path = {}
-            for path in sorted({p for p, _ in results}):
-                ms = [m for p, m in results if p == path]
-                per_path[path] = {"private": path in PRIVATE_PATHS, "searches": len(ms),
-                                  "per_s": round(len(ms) / elapsed, 1), **percentiles(ms)}
-            report["levels"][str(level)] = {
-                "searches": len(results), "per_s": round(len(results) / elapsed, 1),
-                **percentiles([m for _, m in results]), "paths": per_path,
-                "resources": sampler.summary(since=t0),
-            }
+                started, t0 = time.monotonic(), time.time()
+                with ThreadPoolExecutor(level) as pool:
+                    for f in [pool.submit(worker) for _ in range(level)]:
+                        f.result()
+                elapsed = time.monotonic() - started
+                report["paths"][path]["levels"][str(level)] = {
+                    "searches": len(results), "per_s": round(len(results) / elapsed, 1), **percentiles(results),
+                    "resources": sampler.summary(since=t0),
+                }
     report["index_sizes"] = index_sizes()
     report["result"] = "FAIL" if report["leaks"] else "PASS"
     (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")

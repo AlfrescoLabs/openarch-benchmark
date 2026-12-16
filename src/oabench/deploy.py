@@ -117,10 +117,29 @@ def _read_env(path: Path) -> dict[str, str]:
     return out
 
 
+VOLUMES = ("openarch-data", "mongodb-data", "opensearch-data")
+
+
+def volume_owners() -> dict[str, str | None]:
+    """The run folder recorded on each existing volume of the project (None: no label), by volume name."""
+    out = {}
+    for v in VOLUMES:
+        r = subprocess.run(["docker", "volume", "inspect", f"{PROJECT}_{v}", "--format",
+                            '{{index .Labels "oabench.run"}}'], capture_output=True, text=True)
+        if r.returncode == 0:
+            out[v] = r.stdout.strip() or None
+    return out
+
+
 def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> dict:
     run = Path(run)
     if _compose(settings, run, port, "ps", "-q", check=False).stdout.strip():
         raise RuntimeError(f"project {PROJECT} is running; stop it with 'oabench deploy down' first")
+    owners = volume_owners()
+    others = {v: o for v, o in owners.items() if o != str(run.resolve())}
+    if others:
+        raise RuntimeError(f"the data volumes belong to another run ({sorted(set(others.values()), key=str)}); "
+                           "remove them with 'oabench deploy down --run <that run> --wipe' first")
     values = _read_env(settings_path(settings))
     cost = int(values.get("BCRYPT_COST") or BCRYPT_COST)
     users_file(Path(data), run, user_password, cost)

@@ -54,7 +54,7 @@ def main(argv=None) -> int:
     r.add_argument("--settings", default="defaults")
     r.add_argument("--port", type=int, default=8090)
     r.add_argument("--workers", type=int, default=16, help="load workers")
-    r.add_argument("--speed-seconds", type=int, default=30)
+    r.add_argument("--speed-seconds", type=int, default=20, help="seconds per path and level")
     r.add_argument("--keep", action="store_true", help="leave the deployment running")
     d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
     dsub = d.add_subparsers(dest="action", required=True)
@@ -99,7 +99,7 @@ def main(argv=None) -> int:
             from . import speed
             full = speed.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
                                  out=a.out)
-            print(json.dumps({k: full[k] for k in ("result", "levels", "index_sizes")}, indent=2, sort_keys=True))
+            print(json.dumps({k: full[k] for k in ("result", "paths", "index_sizes")}, indent=2, sort_keys=True))
             return 0 if full["result"] == "PASS" else 1
         if a.cmd == "search":
             from . import search
