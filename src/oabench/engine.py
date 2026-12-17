@@ -13,7 +13,8 @@ first version as the file and as the full text, and its vectors as the Parquet c
 version replaces the file, the full text and the vectors.
 
 Load in two phases: every document with its first version, a wait until the vector index holds all of them, then
-the later versions, and a second wait. `check` then compares the vectors of each document in the index with the
+the later versions, and a second wait. The journal in the run folder records each finished item, so a stopped load
+continues with `--resume`. `check` then compares the vectors of each document in the index with the
 chunks of its latest version.
 """
 
@@ -21,6 +22,7 @@ import base64
 import io
 import json
 import random
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -131,7 +133,76 @@ def parquet(typ: str, rows: list[dict]) -> bytes:
     return buf.getvalue()
 
 
-def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAULT_MODEL) -> dict:
+JOURNAL = "load-journal.jsonl"
+GAP_S = 120  # a pause longer than this between two journal lines is a stop, not load time
+
+
+class Journal:
+    """Append-only record of the load: one "start" and one "done" line per folder, document and set of later
+    versions, each with a wall-clock time. A stopped load resumes from it, and the rates come from its times."""
+
+    def __init__(self, path: Path, totals: dict[str, int], log=None, every_s: float = 60.0):
+        self.path, self.totals, self.log, self.every_s = path, totals, log, every_s
+        self.lock = threading.Lock()
+        self.done: dict[str, dict[str, dict]] = {"folder": {}, "doc": {}, "versions": {}}
+        self.started: dict[str, set[str]] = {"folder": set(), "doc": set(), "versions": set()}
+        self.marks: dict[str, dict] = {}
+        self.times: dict[str, list[float]] = {"folder": [], "doc": [], "versions": []}
+        if path.exists():
+            for line in path.read_text(encoding="ascii").splitlines():
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:  # a line cut by a hard stop
+                    continue
+                self._apply(r)
+        self.fh = path.open("a", encoding="ascii")
+        self.last_log = time.monotonic()
+
+    def _apply(self, r: dict) -> None:
+        if r["e"] == "mark":
+            self.marks[r["name"]] = r
+        elif r["e"] == "start":
+            self.started[r["k"]].add(r["id"])
+        else:
+            self.done[r["k"]][r["id"]] = r
+            self.times[r["k"]].append(r["t"])
+
+    def write(self, **r) -> None:
+        r["t"] = round(time.time(), 3)
+        line = json.dumps(r, sort_keys=True) + "\n"
+        with self.lock:
+            self.fh.write(line)
+            self.fh.flush()
+            self._apply(r)
+            if self.log and r["e"] == "done" and time.monotonic() - self.last_log >= self.every_s:
+                self.last_log = time.monotonic()
+                self.log(self.progress(r["k"]))
+
+    def in_flight(self, kind: str) -> set[str]:
+        return self.started[kind] - set(self.done[kind])
+
+    def active_s(self, kind: str) -> float:
+        return active_seconds(self.times[kind])
+
+    def progress(self, kind: str) -> str:
+        n, total = len(self.done[kind]), self.totals[kind]
+        recent = [x for x in self.times[kind] if x >= time.time() - 600]
+        rate = (len(recent) - 1) / (recent[-1] - recent[0]) if len(recent) > 1 and recent[-1] > recent[0] else 0.0
+        eta = f"{(total - n) / rate / 3600:.1f} h" if rate else "?"
+        return f"load {kind}: {n}/{total} ({100 * n / max(total, 1):.1f}%), {rate:.1f}/s over 10 min, ETA {eta}"
+
+    def close(self) -> None:
+        self.fh.close()
+
+
+def active_seconds(times: list[float], gap_s: float = GAP_S) -> float:
+    """Time spent on a phase: the sum of the gaps between consecutive done lines, without gaps longer than gap_s."""
+    ts = sorted(times)
+    return round(sum(b - a for a, b in zip(ts, ts[1:]) if b - a <= gap_s), 1)
+
+
+def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAULT_MODEL, resume: bool = False,
+         log=None) -> dict:
     data, run = Path(data), Path(run)
     manifest = json.loads((data / "manifest.json").read_text())
     vectors = Vectors(data, model)  # refuses vectors of another corpus or model, or with a bad checksum
@@ -140,30 +211,45 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
     client = Client(base, ADMIN_USER, admin_password(run))
     root_name = f"oabench-{manifest['profile']}-{manifest['size']}-s{manifest['seed']}"
     timings: dict[str, float] = {}
-
-    repo_root = client.call("GET", "/api/documents/path/")
-    if client.status("GET", f"/api/documents/path/{quote(root_name)}") == 200:
-        raise EngineError(f"/{root_name} already exists; start from a wiped deployment")
-
-    t = time.monotonic()
-    ids: dict[str, str] = {}
     folders = list(_rows(data / "tree/folders.jsonl"))
-    by_depth: dict[int, list[dict]] = {}
-    for f in folders:
-        by_depth.setdefault(0 if f["path"] == "/" else f["path"].count("/"), []).append(f)
+    docs = list(_rows(data / "tree/documents.jsonl"))
+    later = [d for d in docs if len(d["versions"]) > 1]
+
+    journal_path = run / JOURNAL
+    if journal_path.exists() and not resume:
+        raise EngineError(f"{journal_path} exists: a load ran here already; use --resume to continue it")
+    repo_root = client.call("GET", "/api/documents/path/")
+    root_exists = client.status("GET", f"/api/documents/path/{quote(root_name)}") == 200
+    if root_exists and not (resume and journal_path.exists()):
+        raise EngineError(f"/{root_name} already exists; start from a wiped deployment")
+    journal = Journal(journal_path, {"folder": len(folders), "doc": len(docs), "versions": len(later)}, log)
+    resumed = bool(journal.done["folder"] or journal.started["folder"])
+    ids: dict[str, str] = {k: r["node"] for k, r in journal.done["folder"].items()}
+    children: dict[str, str] = {}
+    for k, r in journal.done["doc"].items():
+        ids[k], children[k] = r["node"], r["child"]
+    folder_path = {f["id"]: f"/{root_name}" + ("" if f["path"] == "/" else f["path"]) for f in folders}
+
+    def node_at(path: str) -> str | None:
+        try:
+            return client.call("GET", f"/api/documents/path/{quote(path.lstrip('/'), safe='/')}", retries=2)["sys_id"]
+        except EngineError as e:
+            if e.status == 404:
+                return None
+            raise
 
     def make_folder(f):
-        parent = repo_root["sys_id"] if f["parent"] is None else ids[f["parent"]]
-        name = root_name if f["parent"] is None else f["path"].rsplit("/", 1)[1]
-        body = {"sys_primaryType": "SysFolder", "sys_name": name, "sys_title": name}
-        if (entries := acl(f)) is not None:
-            body["sys_acl"] = entries
-        return f["id"], client.create(parent, body)["sys_id"]
-
-    for depth in sorted(by_depth):
-        with ThreadPoolExecutor(workers) as pool:
-            ids.update(pool.map(make_folder, by_depth[depth]))
-    timings["folders_s"] = round(time.monotonic() - t, 1)
+        journal.write(e="start", k="folder", id=f["id"])
+        node = node_at(folder_path[f["id"]]) if f["id"] in in_flight["folder"] else None
+        if node is None:
+            parent = repo_root["sys_id"] if f["parent"] is None else ids[f["parent"]]
+            name = root_name if f["parent"] is None else f["path"].rsplit("/", 1)[1]
+            body = {"sys_primaryType": "SysFolder", "sys_name": name, "sys_title": name}
+            if (entries := acl(f)) is not None:
+                body["sys_acl"] = entries
+            node = client.create(parent, body)["sys_id"]
+        journal.write(e="done", k="folder", id=f["id"], node=node)
+        return f["id"], node
 
     def rows_for(doc_id: str, label: str, text: str) -> list[dict]:
         out = []
@@ -174,45 +260,71 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
                         "location": json.dumps({"start": r["start"], "end": r["end"]})})
         return out
 
-    children: dict[str, str] = {}
-
     def make_doc(d):
+        journal.write(e="start", k="doc", id=d["id"])
         first = d["versions"][0]
-        blob = client.upload(d["name"], "text/plain", first["text"].encode("ascii"))
-        body = {"sys_primaryType": "SysFile", "sys_name": d["name"], "sys_title": d["name"].removesuffix(".txt"),
-                "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": first["text"], "sys_mixinTypes": [MIXIN]}
-        if (entries := acl(d)) is not None:
-            body["sys_acl"] = entries
-        doc = client.create(ids[d["parent"]], body)
-        emb = client.upload("embeddings.parquet", "application/x-parquet",
-                            parquet(typ, rows_for(d["id"], first["label"], first["text"])))
-        child = client.create(doc["sys_id"], {"sys_primaryType": "SysEmbeddings", "sys_name": f"_e_{typ}",
-                                              "sys_title": "Embeddings", "sysemb_embeddings": {"uploadId": emb}})
-        return d["id"], doc["sys_id"], child["sys_id"]
+        path = f"{folder_path[d['parent']]}/{d['name']}"
+        # A document in flight when the load stopped may exist already, with or without its vectors child.
+        doc_id = node_at(path) if d["id"] in in_flight["doc"] else None
+        child_id = node_at(f"{path}/_e_{typ}") if doc_id else None
+        if doc_id is None:
+            blob = client.upload(d["name"], "text/plain", first["text"].encode("ascii"))
+            body = {"sys_primaryType": "SysFile", "sys_name": d["name"], "sys_title": d["name"].removesuffix(".txt"),
+                    "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": first["text"], "sys_mixinTypes": [MIXIN]}
+            if (entries := acl(d)) is not None:
+                body["sys_acl"] = entries
+            doc_id = client.create(ids[d["parent"]], body)["sys_id"]
+        if child_id is None:
+            emb = client.upload("embeddings.parquet", "application/x-parquet",
+                                parquet(typ, rows_for(d["id"], first["label"], first["text"])))
+            child_id = client.create(doc_id, {"sys_primaryType": "SysEmbeddings", "sys_name": f"_e_{typ}",
+                                              "sys_title": "Embeddings", "sysemb_embeddings": {"uploadId": emb}})["sys_id"]
+        journal.write(e="done", k="doc", id=d["id"], node=doc_id, child=child_id)
+        return d["id"], doc_id, child_id
 
     def new_versions(d):
+        # Repeating the versions of a document that was in flight gives the same final state.
+        journal.write(e="start", k="versions", id=d["id"])
         for v in d["versions"][1:]:
             blob = client.upload(d["name"], "text/plain", v["text"].encode("ascii"))
             client.update(ids[d["id"]], {"sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": v["text"]})
             emb = client.upload("embeddings.parquet", "application/x-parquet",
                                 parquet(typ, rows_for(d["id"], v["label"], v["text"])))
             client.update(children[d["id"]], {"sysemb_embeddings": {"uploadId": emb}})
+        journal.write(e="done", k="versions", id=d["id"])
         return len(d["versions"]) - 1
 
-    t = time.monotonic()
-    docs = list(_rows(data / "tree/documents.jsonl"))
-    with ThreadPoolExecutor(workers) as pool:
-        for k, doc_id, child_id in pool.map(make_doc, docs):
-            ids[k], children[k] = doc_id, child_id
-    timings["documents_s"] = round(time.monotonic() - t, 1)
-    # Wait until the first vectors are indexed before the later versions replace them.
-    settle_first = wait_vectors(data, run, "first", ids, by_version)
-    t = time.monotonic()
-    later = [d for d in docs if len(d["versions"]) > 1]
-    with ThreadPoolExecutor(workers) as pool:
-        updates = sum(pool.map(new_versions, later))
-    timings["new_versions_s"] = round(time.monotonic() - t, 1)
-    settle_latest = wait_vectors(data, run, "latest", ids, by_version)
+    in_flight = {k: journal.in_flight(k) for k in ("folder", "doc", "versions")}
+    try:
+        by_depth: dict[int, list[dict]] = {}
+        for f in folders:
+            if f["id"] not in journal.done["folder"]:
+                by_depth.setdefault(0 if f["path"] == "/" else f["path"].count("/"), []).append(f)
+        for depth in sorted(by_depth):
+            with ThreadPoolExecutor(workers) as pool:
+                ids.update(pool.map(make_folder, by_depth[depth]))
+        timings["folders_s"] = journal.active_s("folder")
+
+        todo = [d for d in docs if d["id"] not in journal.done["doc"]]
+        with ThreadPoolExecutor(workers) as pool:
+            for k, doc_id, child_id in pool.map(make_doc, todo):
+                ids[k], children[k] = doc_id, child_id
+        timings["documents_s"] = journal.active_s("doc")
+        # Wait until the first vectors are indexed before the later versions replace them (once, also on resume).
+        if "first_settled" in journal.marks:
+            settle_first = {"wait_s": journal.marks["first_settled"]["wait_s"], "note": "settled before the resume"}
+        else:
+            settle_first = wait_vectors(data, run, "first", ids, by_version)
+            journal.write(e="mark", name="first_settled", wait_s=settle_first["wait_s"])
+
+        todo = [d for d in later if d["id"] not in journal.done["versions"]]
+        with ThreadPoolExecutor(workers) as pool:
+            list(pool.map(new_versions, todo))
+        timings["new_versions_s"] = journal.active_s("versions")
+        settle_latest = wait_vectors(data, run, "latest", ids, by_version)
+    finally:
+        journal.close()
+    updates = sum(len(d["versions"]) - 1 for d in later)
     versions = len(docs) + updates
 
     t = time.monotonic()
@@ -223,7 +335,7 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         for k in sorted(ids):
             fh.write(json.dumps({"id": k, "node": ids[k]}, sort_keys=True) + "\n")
     report = {
-        "root": f"/{root_name}", "workers": workers, "embedding_type": typ,
+        "root": f"/{root_name}", "workers": workers, "embedding_type": typ, "resumed": resumed,
         "counts": {"folders": len(folders), "documents": len(docs), "versions": versions, "chunks": len(vectors.rows)},
         "timings": timings,
         "vectors_settle": {"after_first_versions": settle_first, "after_new_versions": settle_latest},

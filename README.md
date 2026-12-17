@@ -75,7 +75,7 @@ uv run oabench load data/engine-10k-s42 --run results/run1    # needs 'deploy up
 uv run oabench check data/engine-10k-s42 --run results/run1   # sample of reads as users and admin vs the oracle
 ```
 
-`load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the time and rate in `load.json`. It refuses vectors that do not match the corpus or the model.
+`load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the time and rate in `load.json`. It refuses vectors that do not match the corpus or the model. It records each finished folder, document and version in `load-journal.jsonl`, and prints its progress every minute. If a load stops, `load --resume` continues it: it skips the finished items and keeps what the engine already holds of the items that were in progress.
 
 ## Search measures
 

@@ -46,6 +46,8 @@ def main(argv=None) -> int:
         c.add_argument("--workers", type=int, default=16, help="parallel requests")
         if name in ("search", "speed"):
             c.add_argument("--out", default=f"{name}.json", help="report file name in the run folder")
+        if name == "load":
+            c.add_argument("--resume", action="store_true", help="continue a stopped load from its journal")
         if name == "search":
             c.add_argument("--vector-hits", type=int, default=50, help="chunks asked for per vector search")
     r = sub.add_parser("run", help="full local run: deploy, load, check, search, speed, stop and wipe")
@@ -110,7 +112,8 @@ def main(argv=None) -> int:
                              sort_keys=True))
             return 0 if full["result"] == "PASS" else 1
         if a.cmd == "load":
-            report = engine.load(a.data, a.run, url, a.workers)
+            report = engine.load(a.data, a.run, url, a.workers, resume=a.resume,
+                                     log=lambda m: print(m, file=sys.stderr, flush=True))
         else:
             full = engine.check(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
                                 workers=a.workers)

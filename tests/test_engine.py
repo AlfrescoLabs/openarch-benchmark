@@ -30,3 +30,30 @@ def test_parquet_has_the_five_columns():
     table = pq.read_table(io.BytesIO(data))
     assert table.column_names == ["id", "type", "vector", "text", "location", "blobref"]
     assert table.to_pylist()[0]["vector"] == [0.5, 0.25]
+
+
+def test_active_seconds_drops_stops():
+    from oabench.engine import active_seconds
+    assert active_seconds([0, 1, 2, 3]) == 3
+    assert active_seconds([0, 1, 1000, 1001]) == 2  # the 999 s stop is not load time
+    assert active_seconds([]) == 0
+
+
+def test_journal_resume_state(tmp_path):
+    from oabench.engine import Journal
+    j = Journal(tmp_path / "j.jsonl", {"folder": 2, "doc": 3, "versions": 1})
+    j.write(e="start", k="folder", id="f1")
+    j.write(e="done", k="folder", id="f1", node="n1")
+    j.write(e="start", k="doc", id="d1")
+    j.write(e="done", k="doc", id="d1", node="n2", child="c2")
+    j.write(e="start", k="doc", id="d2")
+    j.write(e="mark", name="first_settled", wait_s=4.5)
+    j.close()
+    with (tmp_path / "j.jsonl").open("a") as fh:
+        fh.write('{"e": "done", "k": "doc", "id": "d3"')  # cut by a hard stop
+    j = Journal(tmp_path / "j.jsonl", {"folder": 2, "doc": 3, "versions": 1})
+    assert set(j.done["doc"]) == {"d1"} and j.done["doc"]["d1"]["child"] == "c2"
+    assert j.in_flight("doc") == {"d2"}
+    assert j.marks["first_settled"]["wait_s"] == 4.5
+    assert "1/3" in j.progress("doc")
+    j.close()
