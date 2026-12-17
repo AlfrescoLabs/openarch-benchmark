@@ -26,8 +26,9 @@ The benchmark owns its deployment: one Docker Compose file in this repository, b
 
 - Images are pinned by digest: the engine, MongoDB and OpenSearch. The report lists every digest.
 - Settings: `defaults`, the values of the compose files in the Hyland OpenArch repository (for example, an
-  OpenSearch heap of 512 MB). Every run records the settings it used. One-change experiments live in
-  `deploy/settings/experiments/`, each with its result written in the file. A `tuned` file that beats the defaults is
+  OpenSearch heap of 512 MB). Every run records the settings it used. One-change experiments go in
+  `deploy/settings/experiments/` while they are tested. A change without a gain is removed, and its result is listed
+  under Open points. A `tuned` file that beats the defaults is
   the goal: a change joins it only after a short test shows a gain on its target measure, with no loss elsewhere.
 - The benchmark machine and the load machine are separate on EC2, so load generation does not take resources from
   the engine. On one machine (a laptop, or the first results), both share it and the report says so. The load
@@ -85,6 +86,8 @@ OpenArch team first.
 - How many users the users file can hold before startup or login slows down.
 - The `tuned` file: the limits up to 100 thousand documents are the engine CPU (it checks the password on every
   request) and, from a laptop, the path to the engine. Larger heaps and a larger MongoDB cache gave no gain.
-  Candidates: more engine vCPU with a separate load machine, the number of load writers, the OpenSearch translog
-  and refresh settings, the engine garbage collector, and memory for the file cache, which the Lucene HNSW vector
-  index reads through.
+  On a laptop at 10 thousand documents, these gave no gain over the defaults either: an async OpenSearch
+  translog, a 5 s refresh interval, the Parallel and ZGC garbage collectors (the image default is G1), and 24 or 32
+  load writers (more writes per second, but not more searchable documents per second). Candidates left: more engine
+  vCPU with a separate load machine, the CPU type, and memory for the file cache at 1 million documents, which the
+  Lucene HNSW vector index reads through.
