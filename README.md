@@ -21,7 +21,7 @@ Hyland OpenArch on one node: the engine with its MongoDB and OpenSearch, through
 | Search quality | Do the right documents come back for each user (hit rate, MRR, nDCG) on a golden set? |
 | Resources and cost | CPU, memory, disk and index size, and the EC2 cost of a run. |
 
-Each measure runs at 10 thousand and 100 thousand documents, with two settings files: the defaults of the Hyland OpenArch compose files, and a documented tuned setup.
+Each measure runs at 10 thousand and 100 thousand documents, with the defaults of the Hyland OpenArch compose files.
 
 ## Rules
 
@@ -59,10 +59,10 @@ The vectors go to `embeddings/<model>/` in the corpus folder, with the chunks, t
 
 ## Start the reference deployment
 
-Needs Docker with Compose. The deployment is in [deploy/](deploy/): the images pinned by digest in `versions.env`, and one settings file per setup in `settings/`.
+Needs Docker with Compose. The deployment is in [deploy/](deploy/): the images pinned by digest in `versions.env`, and the settings in `settings/defaults.env`.
 
 ```bash
-uv run oabench deploy up --data data/engine-10k-s42 --run results/run1 --settings defaults   # or tuned
+uv run oabench deploy up --data data/engine-10k-s42 --run results/run1 --settings defaults
 uv run oabench deploy down --run results/run1 --wipe                                       # --wipe removes the data
 ```
 
@@ -94,14 +94,14 @@ Each search path runs on its own at 1, 8 and 32 concurrent users, 20 seconds per
 ## Full run
 
 ```bash
-uv run oabench run data/engine-10k-s42 --run results/run1 --settings defaults   # or tuned
+uv run oabench run data/engine-10k-s42 --run results/run1 --settings defaults
 ```
 
 Starts a fresh deployment, loads the corpus, checks reads, runs the search and speed measures, then stops the deployment and removes its data. `summary.json` in the run folder has the result (PASS or FAIL), every number and every version. A 100 thousand document run takes about 3 hours on an 8 vCPU machine.
 
 ## Results
 
-First results, 16 December 2026. One run per corpus size and settings file, seed 42.
+First results, 16 December 2026. One run per corpus size, seed 42, with the default settings.
 
 - **Machine:** one Amazon EC2 g5.2xlarge in eu-west-1 (8 vCPU, 32 GB memory, Ubuntu 24.04, Docker 29.4). The GPU is not used: the question vectors are stored with the corpus. The load client runs on the same machine, so it takes CPU from the engine. Numbers with a separate load machine will come with the EC2 environment.
 - **Versions:** engine `ghcr.io/hyland/openarch-app-jvm:1.0.959` (`sha256:ba6d078b...`), MongoDB 7.0.39, OpenSearch 2.19.6, all pinned by digest in [deploy/versions.env](deploy/versions.env). Embeddings: `ai/mxbai-embed-large` (1024 dimensions) on Docker Model Runner.
@@ -115,20 +115,19 @@ Vector search sometimes leaves out a document that the user may read and that th
 
 ### Speed and quality
 
-| | 10K defaults | 10K tuned | 100K defaults | 100K tuned |
-| --- | --- | --- | --- | --- |
-| Load, documents per second (16 writers) | 16.0 | 16.8 | 17.2 | 17.3 |
-| HXQL latency p50 / p95, 1 user (ms) | 86 / 97 | 81 / 91 | 83 / 93 | 81 / 90 |
-| Vector latency p50 / p95, 1 user (ms) | 231 / 349 | 219 / 240 | 233 / 270 | 233 / 261 |
-| HXQL searches per second, 8 users | 81 | 81 | 79 | 80 |
-| Vector searches per second, 8 users | 28 | 29 | 25 | 26 |
-| HXQL hit@10 / MRR (title questions) | 1.00 / 0.92 | 1.00 / 0.92 | 1.00 / 0.94 | 1.00 / 0.94 |
-| Vector hit@10 / MRR (body questions) | 0.88 / 0.64 | 0.88 / 0.64 | 0.88 / 0.63 | 0.88 / 0.63 |
-| Vector index size (GB) | 0.47 | 0.47 | 3.85 | 4.08 |
-| OpenSearch memory, max (GB) | 1.7 | 9.4 | 1.8 | 9.7 |
+| | 10K | 100K |
+| --- | --- | --- |
+| Load, documents per second (16 writers) | 16.0 | 17.2 |
+| HXQL latency p50 / p95, 1 user (ms) | 86 / 97 | 83 / 93 |
+| Vector latency p50 / p95, 1 user (ms) | 231 / 349 | 233 / 270 |
+| HXQL searches per second, 8 users | 81 | 79 |
+| Vector searches per second, 8 users | 28 | 25 |
+| HXQL hit@10 / MRR (title questions) | 1.00 / 0.92 | 1.00 / 0.94 |
+| Vector hit@10 / MRR (body questions) | 0.88 / 0.64 | 0.88 / 0.63 |
+| Vector index size (GB) | 0.47 | 3.85 |
+| OpenSearch memory, max (GB) | 1.7 | 1.8 |
 
 - Latency barely grows from 10 thousand to 100 thousand documents.
-- The tuned settings (larger heaps and MongoDB cache) give no gain up to 100 thousand documents, while OpenSearch uses about 9.5 GB instead of 1.8 GB. The defaults of the Hyland OpenArch compose files are enough at this size.
 - The load and the searches are limited by the engine CPU. At 32 users the rate does not grow past the 8 user numbers, because the machine is full (the containers use about 6 of the 8 vCPUs and the load client the rest), so 32 users is not in the table.
 - Every request with HTTP Basic authentication checks the password hash again: about 70 ms of each request on this machine. It is part of every latency above.
 

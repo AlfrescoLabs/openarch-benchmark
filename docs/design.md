@@ -25,12 +25,10 @@ Not measured: App for OpenArch, connectors, source repositories, and clusters of
 The benchmark owns its deployment: one Docker Compose file in this repository, built from the official images.
 
 - Images are pinned by digest: the engine, MongoDB and OpenSearch. The report lists every digest.
-- Two settings files, and every run says which one it used:
-  - `defaults`: the values of the compose files in the Hyland OpenArch repository (for example, an OpenSearch heap
-    of 512 MB).
-  - `tuned`: values sized for a machine with 32 GB of memory (engine heap, MongoDB cache, OpenSearch heap). Each
-    value has a one-line reason in the file. One-change experiments live in `deploy/settings/experiments/`, each
-    with its result written in the file.
+- Settings: `defaults`, the values of the compose files in the Hyland OpenArch repository (for example, an
+  OpenSearch heap of 512 MB). Every run records the settings it used. One-change experiments live in
+  `deploy/settings/experiments/`, each with its result written in the file. A setting joins the defaults only after
+  a short test shows a gain.
 - The benchmark machine and the load machine are separate on EC2, so load generation does not take resources from
   the engine. On one machine (a laptop, or the first results), both share it and the report says so. The load
   client runs in several processes, so the client itself does not limit the rate.
@@ -85,5 +83,5 @@ OpenArch team first.
 
 - EC2 instance types for the benchmark and load machines (the first results used one g5.2xlarge in eu-west-1).
 - How many users the users file can hold before startup or login slows down.
-- The `tuned` file: the first round showed no gain over the defaults up to 100 thousand documents, so its values
-  need a reason from 1 million documents or from more concurrent users.
+- Settings for 1 million documents: the defaults may not hold the vector index in memory. A change is tested
+  on a short probe first, and only a change with a gain goes into the run.

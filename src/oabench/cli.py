@@ -61,7 +61,7 @@ def main(argv=None) -> int:
     du = dsub.add_parser("up", help="write the users file and start the deployment")
     du.add_argument("--data", type=Path, required=True, help="corpus folder (users and groups)")
     du.add_argument("--run", type=Path, required=True, help="run folder")
-    du.add_argument("--settings", default="defaults", help="settings file in deploy/settings (defaults, tuned)")
+    du.add_argument("--settings", default="defaults", help="settings file in deploy/settings or deploy/settings/experiments")
     du.add_argument("--port", type=int, default=8090)
     dd = dsub.add_parser("down", help="stop the deployment")
     dd.add_argument("--run", type=Path, required=True)
