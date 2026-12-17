@@ -27,8 +27,8 @@ The benchmark owns its deployment: one Docker Compose file in this repository, b
 - Images are pinned by digest: the engine, MongoDB and OpenSearch. The report lists every digest.
 - Settings: `defaults`, the values of the compose files in the Hyland OpenArch repository (for example, an
   OpenSearch heap of 512 MB). Every run records the settings it used. One-change experiments live in
-  `deploy/settings/experiments/`, each with its result written in the file. A setting joins the defaults only after
-  a short test shows a gain.
+  `deploy/settings/experiments/`, each with its result written in the file. A `tuned` file that beats the defaults is
+  the goal: a change joins it only after a short test shows a gain on its target measure, with no loss elsewhere.
 - The benchmark machine and the load machine are separate on EC2, so load generation does not take resources from
   the engine. On one machine (a laptop, or the first results), both share it and the report says so. The load
   client runs in several processes, so the client itself does not limit the rate.
@@ -83,5 +83,8 @@ OpenArch team first.
 
 - EC2 instance types for the benchmark and load machines (the first results used one g5.2xlarge in eu-west-1).
 - How many users the users file can hold before startup or login slows down.
-- Settings for 1 million documents: the defaults may not hold the vector index in memory. A change is tested
-  on a short probe first, and only a change with a gain goes into the run.
+- The `tuned` file: the limits up to 100 thousand documents are the engine CPU (it checks the password on every
+  request) and, from a laptop, the path to the engine. Larger heaps and a larger MongoDB cache gave no gain.
+  Candidates: more engine vCPU with a separate load machine, the number of load writers, the OpenSearch translog
+  and refresh settings, the engine garbage collector, and memory for the file cache, which the Lucene HNSW vector
+  index reads through.
