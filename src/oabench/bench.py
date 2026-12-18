@@ -52,11 +52,11 @@ def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int 
         "check": {"pairs": ck["pairs"], "mismatches": len(ck["mismatches"]),
                   **{k: ck["vector_index"][k] for k in ("documents_with_extra_vectors",
                                                        "documents_with_missing_vectors")}},
-        "search": {p: {"leaks": v["leaks"], "misses": v["misses"], "private": v["private"],
+        "search": {p: {"leaks": v["leaks"], "misses": v["misses"], "refused": v["refused"], "private": v["private"],
                        "quality_readers": v["quality_readers"], "latency": v["latency"]}
                    for p, v in se["paths"].items()},
         "auth_overhead": se["auth_overhead"],
-        "speed": {path: {lv: {k: v[k] for k in ("per_s", "p50_ms", "p95_ms", "p99_ms", "client_processes", "resources")}
+        "speed": {path: {lv: {k: v[k] for k in ("per_s", "p50_ms", "p95_ms", "p99_ms", "refused", "client_processes", "resources")}
                          for lv, v in pv["levels"].items()} for path, pv in sp["paths"].items()},
         "index_sizes": sp["index_sizes"],
         "result": "PASS" if (se["result"] == sp["result"] == "PASS" and not ck["mismatches"]) else "FAIL",

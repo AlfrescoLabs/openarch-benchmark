@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .deploy import PROJECT
 from .embed import Vectors
-from .engine import Client
+from .engine import REFUSED, Client, EngineError
 from .oracle import Oracle, _rows
 from .search import PRIVATE_PATHS, Searcher, percentiles
 
@@ -126,12 +126,17 @@ def _drive(path: str, items: list, threads: int, start_at: float, end_at: float)
             with lock:
                 q, user = items[nxt[0] % len(items)]
                 nxt[0] += 1
-            client = clients.setdefault(user, Client(_child["base"], user, _child["password"]))
+            client = clients.setdefault(user, Client(_child["base"], user, _child["password"], retry_refused=False))
             t = time.monotonic()
-            if path == "hxql_title":
-                docs = searcher.hxql_title(client, q["query"])
-            else:
-                docs = searcher.vector(client, qvec[q["id"]], q["question"] if path == "hybrid" else None)
+            try:
+                if path == "hxql_title":
+                    docs = searcher.hxql_title(client, q["query"])
+                else:
+                    docs = searcher.vector(client, qvec[q["id"]], q["question"] if path == "hybrid" else None)
+            except EngineError as e:
+                if e.status not in REFUSED:
+                    raise
+                docs = None  # refused: counted by the parent, not part of the latency
             ms = (time.monotonic() - t) * 1000
             with lock:
                 results.append((ms, user, docs))
@@ -157,7 +162,8 @@ def measure(data: Path, run: Path, base: str, user_password: str, seconds: int =
         random.Random(f"{seed}:{path}").shuffle(items)
 
     procs = len(_split(max(levels)))
-    report = {"seconds_per_run": seconds, "threads_per_process": THREADS_PER_PROCESS, "paths": {}, "leaks": []}
+    report = {"seconds_per_run": seconds, "threads_per_process": THREADS_PER_PROCESS, "paths": {}, "leaks": [],
+              "refused": 0}
     ctx = multiprocessing.get_context("spawn")
     with ProcessPoolExecutor(procs, mp_context=ctx, initializer=_init_child,
                              initargs=(str(data), str(run), base, user_password)) as clients, Sampler() as sampler:
@@ -174,15 +180,20 @@ def measure(data: Path, run: Path, base: str, user_password: str, seconds: int =
                            for k, n in enumerate(split)]
                 rows = [r for f in futures for r in f.result()]
                 elapsed = max(seconds, time.time() - start_at)
+                refused = sum(1 for r in rows if r[2] is None)
+                rows = [r for r in rows if r[2] is not None]
+                report["refused"] += refused
                 for _, user, docs in rows:
                     report["leaks"] += [{"level": level, "path": path, "user": user, "doc": d}
                                         for d in docs if d is not None and not oracle.may_read(user, d)]
                 ms = [r[0] for r in rows]
                 report["paths"][path]["levels"][str(level)] = {
                     "searches": len(ms), "per_s": round(len(ms) / elapsed, 1), "client_processes": len(split),
+                    "refused": refused,
                     **percentiles(ms), "resources": sampler.summary(since=start_at),
                 }
     report["index_sizes"] = index_sizes()
-    report["result"] = "FAIL" if report["leaks"] else "PASS"
+    # A refused search is an error of the system under test, not a slow answer: it fails the run like a leak.
+    report["result"] = "FAIL" if report["leaks"] or report["refused"] else "PASS"
     (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report

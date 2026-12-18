@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .deploy import ADMIN_USER, admin_password
 from .embed import DEFAULT_MODEL, Vectors, slug
-from .engine import Client
+from .engine import REFUSED, Client, EngineError
 from .metrics import ranking
 from .oracle import Oracle, _rows
 
@@ -107,18 +107,25 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
 
     def run_one(c):
         path, q, text, user, pw = c
-        client = Client(base, user, pw)
+        client = Client(base, user, pw, retry_refused=False)
         t = time.monotonic()
-        if path == "hxql_title":
-            docs = searcher.hxql_title(client, text)
-        else:
-            docs = searcher.vector(client, qvec[q["id"]], text if path == "hybrid" else None)
+        try:
+            if path == "hxql_title":
+                docs = searcher.hxql_title(client, text)
+            else:
+                docs = searcher.vector(client, qvec[q["id"]], text if path == "hybrid" else None)
+        except EngineError as e:
+            if e.status not in REFUSED:
+                raise
+            docs = None  # refused: counted, and left out of quality and latency
         return path, q["id"], user, docs, (time.monotonic() - t) * 1000
 
     started = time.monotonic()
     with ThreadPoolExecutor(workers) as pool:
         results = list(pool.map(run_one, calls))
     elapsed = time.monotonic() - started
+    refused = {p: sum(1 for r in results if r[0] == p and r[3] is None) for p in {r[0] for r in results}}
+    results = [r for r in results if r[3] is not None]
 
     by_q = {(p, q["id"]): q for p, q, _ in tasks}
     admin_docs = {(p, qid): docs for p, qid, u, docs, _ in results if u == ADMIN_USER}
@@ -143,14 +150,14 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
             if readable:
                 ranks.append(next((i + 1 for i, d in enumerate(docs) if d in readable), None))
                 for d in readable:
-                    if d in admin_docs[(path, qid)]:
+                    if d in admin_docs.get((path, qid), []):
                         reader_checks += 1
                         if d not in docs:
                             misses += 1
                             report["misses"].append({"path": path, "question": qid, "user": user, "doc": d})
         report["paths"][path] = {
             "private": path in PRIVATE_PATHS,
-            "searches": len(rows), "leaks": leaks, "misses": misses, "reader_checks": reader_checks,
+            "searches": len(rows), "refused": refused.get(path, 0), "leaks": leaks, "misses": misses, "reader_checks": reader_checks,
             "results_outside_corpus": outside,
             "quality_readers": ranking(ranks, TOP),
             "quality_admin": ranking([next((i + 1 for i, d in enumerate(docs) if d in by_q[(path, qid)]["expected_doc_ids"]),
@@ -158,6 +165,7 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
             "latency": percentiles([ms for *_, ms in rows]),
         }
     report["auth_overhead"] = auth_overhead(base, admin)
-    report["result"] = "FAIL" if report["leaks"] else "PASS"
+    report["refused"] = sum(refused.values())
+    report["result"] = "FAIL" if report["leaks"] or report["refused"] else "PASS"
     (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report

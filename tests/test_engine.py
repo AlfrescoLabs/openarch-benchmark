@@ -57,3 +57,30 @@ def test_journal_resume_state(tmp_path):
     assert j.marks["first_settled"]["wait_s"] == 4.5
     assert "1/3" in j.progress("doc")
     j.close()
+
+
+def test_measures_do_not_retry_refused_requests():
+    import http.server, threading
+    from oabench.engine import Client, EngineError
+
+    calls = []
+
+    class Busy(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            calls.append(1)
+            self.send_response(503)
+            self.end_headers()
+            self.wfile.write(b'{"message":"Too many connections"}')
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Busy)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        Client(base, "u", "p", retry_refused=False).call("GET", "/x")
+    except EngineError as e:
+        assert e.status == 503
+    assert len(calls) == 1  # counted once, not hidden in retries
+    srv.shutdown()

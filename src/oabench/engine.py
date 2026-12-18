@@ -46,6 +46,9 @@ PARQUET_SCHEMA = pa.schema([
 ])
 
 
+REFUSED = (502, 503, 504)  # the engine or its proxy refused the request (for example "Too many connections")
+
+
 class EngineError(RuntimeError):
     def __init__(self, message: str, status: int | None = None):
         super().__init__(message)
@@ -57,6 +60,8 @@ class Client:
     base: str
     user: str
     password: str
+    # The loader retries refused requests; the measures do not, and count them instead.
+    retry_refused: bool = True
 
     def call(self, method: str, path: str, body=None, *, raw: bytes | None = None,
              content_type: str = "application/json", retries: int = 4):
@@ -72,7 +77,7 @@ class Client:
                     text = resp.read()
                     return json.loads(text) if text else None
             except urllib.error.HTTPError as e:
-                if e.code in (502, 503, 504) and attempt < retries:
+                if e.code in REFUSED and self.retry_refused and attempt < retries:
                     time.sleep(2 ** attempt)
                     continue
                 raise EngineError(f"{method} {path}: HTTP {e.code} {e.read()[:300]!r}", e.code) from None
