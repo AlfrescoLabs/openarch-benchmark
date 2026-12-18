@@ -99,6 +99,21 @@ uv run oabench run data/engine-10k-s42 --run results/run1 --settings defaults
 
 Starts a fresh deployment, loads the corpus, checks reads, runs the search and speed measures, then stops the deployment and removes its data. `summary.json` in the run folder has the result (PASS or FAIL), every number and every version. A 100 thousand document run takes about 3 hours on an 8 vCPU machine.
 
+## EC2 environment
+
+Needs the [AWS CLI](https://aws.amazon.com/cli/) with credentials, `ssh` and `rsync`. The machines, disk sizes, region and time limit are in [deploy/ec2.env](deploy/ec2.env).
+
+```bash
+uv run oabench ec2 plan                                   # machine image and cost estimate
+uv run oabench ec2 up --env results/ec2-a --name a --yes  # two machines, tagged oabench-env=a
+uv run oabench ec2 run data/engine-1m-s42 --env results/ec2-a --run-name 1m-tuned --settings tuned
+uv run oabench ec2 status --env results/ec2-a --run-name 1m-tuned
+uv run oabench ec2 down --env results/ec2-a               # copies the results back, then deletes everything
+uv run oabench ec2 leftovers                              # anything with the tag that still exists
+```
+
+`up` creates a key pair, a security group (SSH from your address only, all traffic between the two machines) and two machines: one for Hyland OpenArch and one for the loader and the measures. Each machine shuts down after the time limit, and AWS then deletes it, so an interrupted run does not keep costing money. `run` copies the code at the current commit and the corpus, starts the deployment on the benchmark machine and the measures on the load machine in the background. `down` copies the results, the container logs and the cost of the time used to the environment folder before it deletes the machines. Add `--dry-run` to any command to print the AWS commands without running them.
+
 ## Results
 
 First results, 16 December 2026. One run per corpus size, seed 42, with the default settings.

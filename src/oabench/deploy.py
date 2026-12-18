@@ -33,6 +33,10 @@ ID_NAMESPACE = uuid.UUID("8f0e2a5c-3b7d-4c1e-9a6f-0d2b4e6c8a1f")
 BCRYPT_COST = 10
 # The engine's YAML parser (SnakeYAML default) refuses a users file of more code points than this.
 USERS_FILE_LIMIT = 3_145_728
+# Address the ports listen on, and where the measures find OpenSearch. On one machine both are 127.0.0.1; on EC2 the
+# benchmark machine listens on its private address and the load machine sets OABENCH_OPENSEARCH to it.
+BIND = os.environ.get("OABENCH_BIND", "127.0.0.1")
+OPENSEARCH = os.environ.get("OABENCH_OPENSEARCH", "http://127.0.0.1:9200")
 
 
 def principal_id(kind: str, name: str) -> str:
@@ -113,7 +117,7 @@ def _env_files(settings: str) -> list[str]:
 
 
 def _compose(settings: str, run: Path, port: int, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    env = {**os.environ, "RUN_DIR": str(run.resolve()), "ENGINE_PORT": str(port)}
+    env = {**os.environ, "RUN_DIR": str(run.resolve()), "ENGINE_PORT": str(port), "BIND_ADDR": BIND}
     cmd = ["docker", "compose", "-p", PROJECT, "-f", str(DEPLOY / "compose.yaml"), *_env_files(settings), *args]
     return subprocess.run(cmd, env=env, check=check, capture_output=True, text=True)
 
@@ -169,7 +173,7 @@ def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> d
         "applied_after_start": applied,
         "images": _read_env(DEPLOY / "versions.env"),
         "corpus": json.loads((Path(data) / "manifest.json").read_text())["sha256"],
-        "engine_url": f"http://127.0.0.1:{port}",
+        "engine_url": f"http://{BIND}:{port}",
         "machine": {"cpus": info.get("NCPU"), "memory_bytes": info.get("MemTotal"),
                     "os": info.get("OperatingSystem"), "arch": info.get("Architecture")},
         "start_s": round(time.monotonic() - started, 1),
@@ -179,7 +183,7 @@ def up(data: Path, run: Path, settings: str, port: int, user_password: str) -> d
     return report
 
 
-def _refresh_interval(value: str, opensearch: str = "http://127.0.0.1:9200") -> dict:
+def _refresh_interval(value: str, opensearch: str = OPENSEARCH) -> dict:
     """Sets index.refresh_interval on the engine indices (they exist once the engine is healthy) and reads it back."""
     import urllib.request
     body = json.dumps({"index": {"refresh_interval": value}}).encode()
@@ -194,4 +198,10 @@ def _refresh_interval(value: str, opensearch: str = "http://127.0.0.1:9200") -> 
 def down(run: Path, wipe: bool) -> None:
     run = Path(run)
     settings = json.loads((run / "deployment.json").read_text())["settings"]
+    try:
+        settings_path(settings)
+    except ValueError:
+        # The settings file of this run is gone (a removed experiment). Stopping needs no setting value, only the
+        # variables the compose file requires, so the defaults do.
+        settings = "defaults"
     _compose(settings, run, 8090, "down", *(["-v"] if wipe else []))

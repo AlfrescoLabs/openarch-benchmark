@@ -18,7 +18,7 @@ import urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
-from .deploy import PROJECT
+from .deploy import OPENSEARCH, PROJECT
 from .embed import Vectors
 from .engine import REFUSED, Client, EngineError
 from .oracle import Oracle, _rows
@@ -81,7 +81,7 @@ def summarize(samples: list[dict]) -> dict:
     return out
 
 
-def index_sizes(opensearch: str = "http://127.0.0.1:9200") -> dict:
+def index_sizes(opensearch: str = OPENSEARCH) -> dict:
     with urllib.request.urlopen(opensearch + "/_cat/indices?format=json&bytes=b", timeout=60) as resp:
         indices = json.load(resp)
     mongo = subprocess.run(["docker", "exec", f"{PROJECT}-mongodb-1", "mongosh", "--quiet", "openarch", "--eval",

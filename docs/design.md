@@ -30,6 +30,10 @@ The benchmark owns its deployment: one Docker Compose file in this repository, b
   `deploy/settings/experiments/` while they are tested. A change without a gain is removed, and its result is listed
   under Open points. A `tuned` file that beats the defaults is
   the goal: a change joins it only after a short test shows a gain on its target measure, with no loss elsewhere.
+- The EC2 environment uses the AWS CLI from `oabench ec2`, not Terraform: two machines and one security group need
+  no state file, every resource carries the tag `oabench-env=<name>`, so `down` and `leftovers` find them again,
+  and the whole benchmark stays in one language. The time limit is on the machines themselves (`shutdown` at boot,
+  with terminate on shutdown), so it works even when the computer that started the run is gone.
 - The benchmark machine and the load machine are separate on EC2, so load generation does not take resources from
   the engine. On one machine (a laptop, or the first results), both share it and the report says so. The load
   client runs in several processes, so the client itself does not limit the rate.

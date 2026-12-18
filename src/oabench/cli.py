@@ -68,6 +68,27 @@ def main(argv=None) -> int:
     dd = dsub.add_parser("down", help="stop the deployment")
     dd.add_argument("--run", type=Path, required=True)
     dd.add_argument("--wipe", action="store_true", help="also remove the data volumes")
+    x = sub.add_parser("ec2", help="EC2 environment: plan, up, run, status, collect, down, leftovers")
+    xsub = x.add_subparsers(dest="action", required=True)
+    for name, text in (("plan", "machine image and cost estimate for deploy/ec2.env"),
+                       ("up", "create the two machines (needs --yes after reading the plan)"),
+                       ("run", "copy code and corpus, deploy on the benchmark machine, start the measures"),
+                       ("status", "last lines of a run's log"), ("collect", "copy results and logs back"),
+                       ("down", "collect, then terminate the machines and delete what up created"),
+                       ("leftovers", "every resource with the oabench tag in the region")):
+        c = xsub.add_parser(name, help=text)
+        c.add_argument("--dry-run", action="store_true", help="print the AWS commands, change nothing")
+        if name not in ("plan", "leftovers"):
+            c.add_argument("--env", type=Path, required=True, help="environment folder, for example results/ec2-a")
+        if name == "up":
+            c.add_argument("--name", required=True, help="tag value and name prefix of the resources")
+            c.add_argument("--yes", action="store_true", help="create the machines after printing the plan")
+        if name in ("run", "status"):
+            c.add_argument("--run-name", required=True, help="run folder name on the machines")
+        if name == "run":
+            c.add_argument("data", type=Path)
+            c.add_argument("--settings", default="defaults")
+            c.add_argument("--workers", type=int, default=16)
     a = p.parse_args(argv)
 
     if a.cmd == "embed":
@@ -125,6 +146,32 @@ def main(argv=None) -> int:
         if a.cmd == "load":
             return 0
         return 0 if not report["mismatches"] and not any(report["vector_index"].values()) else 1
+    if a.cmd == "ec2":
+        from . import ec2
+        cfg = ec2.config()
+        aws = ec2.Aws(cfg["REGION"], dry_run=a.dry_run)
+        if a.action == "plan":
+            print(json.dumps(ec2.plan(aws, cfg), indent=2, sort_keys=True))
+        elif a.action == "up":
+            print(json.dumps(ec2.plan(aws, cfg), indent=2, sort_keys=True))
+            if not a.yes and not a.dry_run:
+                print("Read the plan, then run again with --yes to create the machines.", file=sys.stderr)
+                return 1
+            state = ec2.up(aws, cfg, a.env, a.name)
+            print(json.dumps(state["instances"], indent=2, sort_keys=True))
+        elif a.action == "run":
+            print(json.dumps(ec2.run(a.env, a.data, a.settings, a.run_name, a.workers), indent=2, sort_keys=True))
+        elif a.action == "status":
+            print(ec2.status(a.env, a.run_name))
+        elif a.action == "collect":
+            print(json.dumps(ec2.collect(a.env, aws).get("cost_so_far"), indent=2))
+        elif a.action == "down":
+            print(json.dumps(ec2.down(aws, a.env)["cost"], indent=2))
+        else:
+            left = ec2.leftovers(aws)
+            print(json.dumps(left, indent=2))
+            return 1 if any(left.values()) else 0
+        return 0
     if a.cmd == "deploy":
         from . import deploy
         if a.action == "up":

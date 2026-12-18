@@ -34,7 +34,7 @@ from urllib.parse import quote
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .deploy import ADMIN_USER, admin_password, principal_id
+from .deploy import ADMIN_USER, OPENSEARCH, admin_password, principal_id
 from .embed import DEFAULT_MODEL, Vectors, slug
 from .oracle import Oracle, _rows
 
@@ -423,7 +423,7 @@ def _vector_counts(opensearch: str) -> dict[str, int]:
             return have
 
 
-def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200", model: str = DEFAULT_MODEL,
+def vector_index(data: Path, run: Path, opensearch: str = OPENSEARCH, model: str = DEFAULT_MODEL,
                  version: str = "latest", nodes: dict | None = None, by_version: dict | None = None) -> dict:
     """Compares the vectors per document in the OpenSearch index with the chunks of its latest (or first) version.
     Reads OpenSearch directly, as an integrity check of the index (not a search result)."""
@@ -445,7 +445,7 @@ def vector_index(data: Path, run: Path, opensearch: str = "http://127.0.0.1:9200
 
 
 def wait_vectors(data: Path, run: Path, version: str, nodes: dict, by_version: dict, timeout_s: int = 3600,
-                 every_s: float = 2.0, opensearch: str = "http://127.0.0.1:9200") -> dict:
+                 every_s: float = 2.0, opensearch: str = OPENSEARCH) -> dict:
     """Waits until the vector index holds the expected number of vectors of the given version and the count stays
     the same between two polls (a cheap _count), then checks every document once. Returns the wait and the final
     state; documents with extra vectors are reported, not waited for."""
