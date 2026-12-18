@@ -88,6 +88,8 @@ OpenArch team first.
   request) and, from a laptop, the path to the engine. Larger heaps and a larger MongoDB cache gave no gain.
   On a laptop at 10 thousand documents, these gave no gain over the defaults either: an async OpenSearch
   translog, a 5 s refresh interval, the Parallel and ZGC garbage collectors (the image default is G1), and 24 or 32
-  load writers (more writes per second, but not more searchable documents per second). Candidates left: more engine
+  load writers (more writes per second, but not more searchable documents per second). At 1 million documents the
+  engine's repository pool of 20 connections refuses concurrent vector searches (HTTP 503); a pool of 64 stops
+  that, with the same throughput, so it is the first value in `tuned`. Candidates left: more engine
   vCPU with a separate load machine, the CPU type, and memory for the file cache at 1 million documents, which the
   Lucene HNSW vector index reads through.

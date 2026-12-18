@@ -59,7 +59,7 @@ The vectors go to `embeddings/<model>/` in the corpus folder, with the chunks, t
 
 ## Start the reference deployment
 
-Needs Docker with Compose. The deployment is in [deploy/](deploy/): the images pinned by digest in `versions.env`, and the settings in `settings/defaults.env`.
+Needs Docker with Compose. The deployment is in [deploy/](deploy/): the images pinned by digest in `versions.env`, and the settings files in `settings/`: `defaults` (the values of the Hyland OpenArch compose files) and `tuned` (the defaults plus the changes a test showed are needed, each with its reason and effect).
 
 ```bash
 uv run oabench deploy up --data data/engine-10k-s42 --run results/run1 --settings defaults
