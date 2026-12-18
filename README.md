@@ -112,7 +112,7 @@ uv run oabench ec2 down --env results/ec2-a               # copies the results b
 uv run oabench ec2 leftovers                              # anything with the tag that still exists
 ```
 
-`up` creates a key pair, a security group (SSH from your address only, all traffic between the two machines) and two machines: one for Hyland OpenArch and one for the loader and the measures. Each machine shuts down after the time limit, and AWS then deletes it, so an interrupted run does not keep costing money. `run` copies the code at the current commit and the corpus, starts the deployment on the benchmark machine and the measures on the load machine in the background. `down` copies the results, the container logs and the cost of the time used to the environment folder before it deletes the machines. Add `--dry-run` to any command to print the AWS commands without running them.
+`up` creates a key pair, a security group (SSH from your address only, all traffic between the two machines) and two machines: one for Hyland OpenArch and one for the loader and the measures. Each machine shuts down after the time limit, and AWS then deletes it, so an interrupted run does not keep costing money. `run` copies the code at the current commit and the corpus, starts the deployment on the benchmark machine and the measures on the load machine in the background. `down` copies the results, the container logs and the cost of the time used to the environment folder before it deletes the machines. Add `--dry-run` to any command to print the AWS commands without running them. The step-by-step plan for the reference runs, with times and costs, is in [docs/ec2-runbook.md](docs/ec2-runbook.md).
 
 ## Results
 

@@ -283,6 +283,15 @@ def run(env_dir: Path, data: Path, settings: str, run_name: str, workers: int = 
     rsync(env_dir, str(env_dir / "ssh-key"), _remote(env_dir, "load", ".ssh/id_ed25519"))
     ssh(env_dir, "load", f"chmod 600 .ssh/id_ed25519 && ssh-keyscan -H {bench_ip} >> .ssh/known_hosts 2>/dev/null")
 
+    # One deployment at a time: a finished earlier run gives its machine to this one (its data volumes are removed;
+    # its results stay on the load machine until `collect`).
+    for prev in state.get("runs", {}):
+        if prev == run_name:
+            raise RuntimeError(f"run {run_name} exists in this environment; use another --run-name")
+        if ssh(env_dir, "load", f"test -e {REPO_DIR}/results/{prev}/.done", check=False).returncode != 0:
+            raise RuntimeError(f"run {prev} is not finished; wait for it (`oabench ec2 status`) first")
+        ssh(env_dir, "bench", f"cd {REPO_DIR} && ~/.local/bin/uv run oabench deploy down --run results/{prev} --wipe",
+            check=False)
     up_cmd = (f"cd {REPO_DIR} && OABENCH_BIND={bench_ip} OABENCH_USER_PASSWORD=oabench-user "
               f"~/.local/bin/uv run oabench deploy up --data data/{data.name} --run results/{run_name} "
               f"--settings {shlex.quote(settings)}")
