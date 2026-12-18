@@ -38,7 +38,7 @@ Region `eu-west-1`, Ubuntu 24.04 (the current Canonical image, resolved at `up` 
 ```bash
 git clone https://github.com/AlfrescoLabs/openarch-benchmark.git
 cd openarch-benchmark
-git checkout v0.2.0
+git checkout v0.2.1
 ```
 
 `ec2 run` copies the current commit to the machines and refuses a working tree with changes, so the report always
