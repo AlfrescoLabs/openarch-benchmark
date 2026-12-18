@@ -13,8 +13,15 @@ def test_users_file(tmp_path):
     assert password not in text
     assert principal_id("group", "contractors") in text
     # Nested groups are flat: a team member also lists its department group and all-staff.
+    # Groups carry short names in the file; the id is the id of the corpus name.
+    short = {}
+    for entry in text.split("users:")[0].split("  - id: ")[1:]:
+        gid, name = entry.split("\n")[0].strip('"'), entry.split("name: ")[1].split("\n")[0]
+        short[gid] = name
     block = text.split(f'id: "{principal_id("user", "bram.hart")}"')[1].split("  - id:")[0]
-    assert '"all-staff"' in block and '"dept-finance"' in block
+    listed = block.split("groups: [")[1].split("]")[0].split(", ")
+    assert short[principal_id("group", "all-staff")] in listed
+    assert short[principal_id("group", "dept-finance")] in listed
     hashed = block.split('"{bcrypt}')[1].split('"')[0]
     assert bcrypt.checkpw(b"secret-pw", hashed.encode())
 

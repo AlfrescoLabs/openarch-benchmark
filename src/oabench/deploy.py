@@ -31,6 +31,8 @@ ID_NAMESPACE = uuid.UUID("8f0e2a5c-3b7d-4c1e-9a6f-0d2b4e6c8a1f")
 # The engine checks the hash on every request with Basic auth, so this value is part of every API latency.
 # A settings file can set BCRYPT_COST for an experiment.
 BCRYPT_COST = 10
+# The engine's YAML parser (SnakeYAML default) refuses a users file of more code points than this.
+USERS_FILE_LIMIT = 3_145_728
 
 
 def principal_id(kind: str, name: str) -> str:
@@ -60,9 +62,14 @@ def users_file(data: Path, run: Path, user_password: str, cost: int = BCRYPT_COS
     # One hash for every test user: they share one password.
     user_hash = bcrypt.hashpw(user_password.encode(), bcrypt.gensalt(cost)).decode()
 
+    # The engine reads the users file with the default YAML limit of 3,145,728 code points, so the file must stay
+    # under about 3 MB. Users list their groups by name, so each group gets a short name in this file (g1, g2, ...);
+    # its id stays the id of the corpus name, which is what the access lists use.
+    short = {g: f"g{i}" for i, g in enumerate(sorted(groups), 1)}
+    short[ADMIN_GROUP] = ADMIN_GROUP
     lines = ["administratorsGroups:", f"  - {ADMIN_GROUP}", "groups:"]
     for g in [ADMIN_GROUP, *sorted(groups)]:
-        lines += [f"  - id: {_quote(principal_id('group', g))}", f"    name: {_quote(g)}"]
+        lines += [f"  - id: {_quote(principal_id('group', g))}", f"    name: {short[g]}"]
     lines.append("users:")
 
     def user(name, pw_hash, gs, display=None):
@@ -71,15 +78,18 @@ def users_file(data: Path, run: Path, user_password: str, cost: int = BCRYPT_COS
         if display:
             first, last = display.split(" ", 1)
             out += [f"    firstName: {_quote(first)}", f"    lastName: {_quote(last)}"]
-        out.append("    groups: [" + ", ".join(_quote(g) for g in gs) + "]")
+        out.append("    groups: [" + ", ".join(short[g] for g in gs) + "]")
         return out
 
     lines += user(ADMIN_USER, admin_hash, [ADMIN_GROUP])
     for u in users:
         lines += user(u, user_hash, member_of[u], displays[u])
 
+    text = "\n".join(lines) + "\n"
+    if len(text) > USERS_FILE_LIMIT:
+        raise ValueError(f"users file of {len(text)} characters: the engine reads at most {USERS_FILE_LIMIT}")
     run.mkdir(parents=True, exist_ok=True)
-    (run / "users.yml").write_text("\n".join(lines) + "\n", encoding="ascii")
+    (run / "users.yml").write_text(text, encoding="ascii")
     secret = run / "admin.secret"
     secret.write_text(admin_password + "\n")
     secret.chmod(0o600)
