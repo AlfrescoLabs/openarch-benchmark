@@ -1,0 +1,35 @@
+{
+  "counts": {
+    "chunks": 1488018,
+    "documents": 1000000,
+    "folders": 50026,
+    "versions": 1162638
+  },
+  "documents_per_s": 41.4,
+  "documents_per_s_searchable": 41.2,
+  "embedding_type": "ai-mxbai-embed-large",
+  "new_versions_per_s": 40.0,
+  "resumed": false,
+  "root": "/oabench-engine-1m-s42",
+  "timings": {
+    "documents_s": 24145.1,
+    "folders_s": 231.2,
+    "index_wait_s": 0.1,
+    "new_versions_s": 4069.4
+  },
+  "vectors_settle": {
+    "after_first_versions": {
+      "expected_vectors": 1278890,
+      "extra": 0,
+      "missing": 0,
+      "wait_s": 101.6
+    },
+    "after_new_versions": {
+      "expected_vectors": 1279096,
+      "extra": 0,
+      "missing": 0,
+      "wait_s": 476.1
+    }
+  },
+  "workers": 16
+}

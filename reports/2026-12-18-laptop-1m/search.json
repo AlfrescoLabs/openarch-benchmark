@@ -1,0 +1,96 @@
+{
+  "auth_overhead": {
+    "auth_ms": 54.8,
+    "authenticated_ms": 55.7,
+    "public_ms": 0.9
+  },
+  "calls": 27994,
+  "elapsed_s": 6254.1,
+  "leaks": [],
+  "misses": [
+    {
+      "doc": "d0387249",
+      "path": "vector",
+      "question": "q00672",
+      "user": "boris.bauer"
+    },
+    {
+      "doc": "d0387249",
+      "path": "vector",
+      "question": "q00672",
+      "user": "dmitri.yilmaz2"
+    },
+    {
+      "doc": "d0387249",
+      "path": "vector",
+      "question": "q00672",
+      "user": "jule.holm"
+    }
+  ],
+  "paths": {
+    "hxql_title": {
+      "latency": {
+        "n": 13994,
+        "p50_ms": 59.3,
+        "p95_ms": 66.8,
+        "p99_ms": 86.9
+      },
+      "leaks": 0,
+      "misses": 0,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.881,
+        "hit@10": 0.996,
+        "hit@5": 0.9825,
+        "mrr": 0.9212,
+        "ndcg": 0.9396,
+        "searches": 2000
+      },
+      "quality_readers": {
+        "hit@1": 0.88,
+        "hit@10": 0.997,
+        "hit@5": 0.982,
+        "mrr": 0.9205,
+        "ndcg": 0.9393,
+        "searches": 6000
+      },
+      "reader_checks": 16161,
+      "results_outside_corpus": 0,
+      "searches": 13994
+    },
+    "vector": {
+      "latency": {
+        "n": 14000,
+        "p50_ms": 641.6,
+        "p95_ms": 4014.9,
+        "p99_ms": 8236.5
+      },
+      "leaks": 0,
+      "misses": 3,
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.19,
+        "hit@10": 0.528,
+        "hit@5": 0.4165,
+        "mrr": 0.2868,
+        "ndcg": 0.3439,
+        "searches": 2000
+      },
+      "quality_readers": {
+        "hit@1": 0.4223,
+        "hit@10": 0.8362,
+        "hit@5": 0.736,
+        "mrr": 0.5549,
+        "ndcg": 0.6226,
+        "searches": 6000
+      },
+      "reader_checks": 3168,
+      "results_outside_corpus": 0,
+      "searches": 14000
+    }
+  },
+  "refused": 0,
+  "result": "PASS",
+  "top": 10,
+  "vector_hits": 50
+}

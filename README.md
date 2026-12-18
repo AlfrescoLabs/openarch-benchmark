@@ -7,7 +7,7 @@ A benchmark for [Hyland OpenArch](https://github.com/hyland/OpenArch) that anyon
 
 ## Status
 
-Version 0.1. The generator, the embeddings step, the reference deployment, the loader and the measures work, and one command runs them all on one machine. The first results are below. The EC2 environment as code (separate benchmark and load machines, cost guard) is not built yet. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
+Version 0.2. The generator, the embeddings step, the reference deployment, the loader (it can resume a stopped load) and the measures work, and one command runs them all on one machine. The results below go up to 1 million documents. The EC2 environment as code (separate benchmark and load machines, time limit, cost estimate) is written but has not run on AWS yet, so the reference numbers on fresh EC2 machines are still to come. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
 
 ## What it measures
 
@@ -21,7 +21,7 @@ Hyland OpenArch on one node: the engine with its MongoDB and OpenSearch, through
 | Search quality | Do the right documents come back for each user (hit rate, MRR, nDCG) on a golden set? |
 | Resources and cost | CPU, memory, disk and index size, and the EC2 cost of a run. |
 
-Each measure runs at 10 thousand and 100 thousand documents, with the defaults of the Hyland OpenArch compose files.
+Each measure runs at 10 thousand, 100 thousand and 1 million documents, with the defaults of the Hyland OpenArch compose files and with a tuned setup that holds only the changes a test showed are needed.
 
 ## Rules
 
@@ -116,19 +116,23 @@ uv run oabench ec2 leftovers                              # anything with the ta
 
 ## Results
 
-First results, 16 December 2026. One run per corpus size, seed 42, with the default settings.
+Two sets of results, both with seed 42: 10 thousand and 100 thousand documents on one EC2 machine (16 December 2026), and 1 million documents on a laptop (18 December 2026, [below](#1-million-documents-on-a-laptop)).
+
+### 10 thousand and 100 thousand documents on EC2
+
+One run per corpus size, with the default settings.
 
 - **Machine:** one Amazon EC2 g5.2xlarge in eu-west-1 (8 vCPU, 32 GB memory, Ubuntu 24.04, Docker 29.4). The GPU is not used: the question vectors are stored with the corpus. The load client runs on the same machine, so it takes CPU from the engine. Numbers with a separate load machine will come with the EC2 environment.
 - **Versions:** engine `ghcr.io/hyland/openarch-app-jvm:1.0.959` (`sha256:ba6d078b...`), MongoDB 7.0.39, OpenSearch 2.19.6, all pinned by digest in [deploy/versions.env](deploy/versions.env). Embeddings: `ai/mxbai-embed-large` (1024 dimensions) on Docker Model Runner.
 - **Corpus at 100 thousand:** 1,000 users, 1,094 groups, 5,026 folders, 100,000 documents with 116,414 versions, 14,617 access lists. 10 thousand has the same shape.
 
-### Permission correctness
+#### Permission correctness
 
 No leak: 88,714 searches (69,664 in the search measure, 19,050 in the speed measure), every result checked against the oracle. No user got a document they may not read. Reads of single documents matched the oracle on every sampled pair.
 
 Vector search sometimes leaves out a document that the user may read and that the administrator gets for the same question: 0 to 1 of about 1,280 checks at 10 thousand, 3 to 6 of about 4,730 checks at 100 thousand (up to 0.13%). HXQL full-text search had no miss.
 
-### Speed and quality
+#### Speed and quality
 
 | | 10K | 100K |
 | --- | --- | --- |
@@ -147,6 +151,43 @@ Vector search sometimes leaves out a document that the user may read and that th
 - Every request with HTTP Basic authentication checks the password hash again: about 70 ms of each request on this machine. It is part of every latency above.
 
 The reports are in [reports/2026-12-16-g5.2xlarge/](reports/2026-12-16-g5.2xlarge/), one folder per run: `summary.json` with every number, `deployment.json` with every version and setting, and the raw report of each measure.
+
+### 1 million documents on a laptop
+
+One run, 17 and 18 December 2026. These numbers are not EC2 reference numbers: they show what the benchmark and Hyland OpenArch do at 1 million documents on one laptop.
+
+- **Machine:** an Apple silicon laptop, Docker Desktop with 18 CPUs and 36 GB of memory for the containers. The load client runs on the same machine.
+- **Versions:** the same engine, MongoDB, OpenSearch and embedding model as above.
+- **Corpus:** 5,000 users, 10,410 groups, 50,026 folders, 1,000,000 documents with 1,162,638 versions, 144,507 access lists, 1,488,018 text chunks with their vectors.
+
+#### Permission correctness
+
+No leak: 64,116 searches (27,994 in the search measure, 36,122 in four speed runs), every result checked against the oracle. Reads of single documents matched the oracle on every sampled pair (782 pairs), and every document had exactly the vectors of its latest version. Vector search left out a readable document in 3 of 3,168 checks (0.09%). HXQL full-text search had no miss.
+
+#### Load, speed and quality
+
+| | 1M |
+| --- | --- |
+| Load, documents per second (16 writers) | 41.4, from the first document to the last (6.7 hours) |
+| Later versions per second | 40.0 |
+| HXQL latency p50 / p95, 1 user (ms) | 68-71 / 79-83 |
+| Vector latency p50 / p95, 1 user, warm (ms) | 154-236 / 273-1080 |
+| HXQL searches per second, 8 users | 114-117 |
+| Vector searches per second, 8 users | 39-46 |
+| HXQL hit@10 / MRR (title questions) | 1.00 / 0.92 |
+| Vector hit@10 / MRR (body questions) | 0.84 / 0.55 |
+| Vector index size (GB) | 38.5 (1,279,096 vectors) |
+| Data on disk, all volumes (GB) | about 88 |
+
+Ranges are over the four speed runs. Compared with earlier 100 thousand runs on the same laptop (37 to 46 documents per second, HXQL p50 about 59 ms at 1 user), the load keeps its rate and HXQL latency grows a little. What changes at 1 million:
+
+- **Vector search needs the index in memory.** The 38.5 GB vector index does not fit in 36 GB, so the first searches after the load read from disk: vector p50 642 ms and p95 4.0 s in the search measure. Once the index is warm, p50 is about 160 ms at 1 user. The EC2 benchmark machine has 64 GB for this reason.
+- **Vector quality drops** from hit@10 0.88 at 100 thousand to 0.84 for the readers, and to 0.53 for the administrator, who sees the whole corpus. Most of the drop comes from the corpus: 10 times more documents with similar template texts. An exact search over every vector, on a sample of 20 questions, found the right document for 45% of them, and the engine for 30%.
+- **The defaults refuse requests at 32 concurrent users.** With the engine's repository pool of 20 connections, slow vector searches use up the pool, and the engine answers HTTP 503 "Too many connections": 61 and 56 refused vector searches in two runs. The `tuned` settings file raises the pool to 64 (`nuxeo.dbs.max-pool-size`): no refusal in two runs, with the same throughput. The tuned runs used the values of [deploy/settings/tuned.env](deploy/settings/tuned.env), named `dbpool64` at the time.
+- **The users file has a size limit.** The engine reads at most 3 MB of users file. The 1 million directory needs short group names in that file (the benchmark writes them; the group ids, and so the access lists, do not change).
+- Throughput at 32 users is not in the table: on a laptop, Docker Desktop's port forwarding limits it, not the engine.
+
+The reports are in [reports/2026-12-18-laptop-1m/](reports/2026-12-18-laptop-1m/): `deployment.json` (defaults), `load.json`, `check.json`, `search.json`, and `speed-defaults-1.json`, `speed-defaults-2.json`, `speed-tuned-1.json`, `speed-tuned-2.json`.
 
 ## How it works
 

@@ -1,0 +1,19 @@
+{
+  "denied_status": [
+    403
+  ],
+  "mismatches": [],
+  "pairs": 782,
+  "per_kind": {
+    "allow_user": 190,
+    "inherited": 192,
+    "restricted": 200,
+    "user_list": 200
+  },
+  "vector_index": {
+    "documents_with_extra_vectors": 0,
+    "documents_with_missing_vectors": 0,
+    "extra": [],
+    "missing": []
+  }
+}
