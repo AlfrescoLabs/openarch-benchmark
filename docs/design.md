@@ -72,6 +72,7 @@ The engine stores and searches vectors, but does not compute them. The benchmark
 | --- | --- |
 | Ingest | Documents, access lists, content and vectors per second, and the time until a search finds the last document. |
 | Search speed | Latency p50, p95 and p99 and throughput for HXQL full-text and vector search, at 1, 8 and 32 concurrent users. |
+| Time to searchable | Delay p50, p95, p99 and maximum from a write until HXQL full-text and vector search show it, for a new document, a new version (new state found, old state gone) and a delete; idle and while a background batch loads. |
 | Permission correctness | Every result of every search is checked against the oracle. A result the user may not read fails the run. |
 | Search quality | Hit rate at 1, 5 and 10, MRR and nDCG on the golden set, for each user who may read the right document. |
 | Resources and cost | CPU, memory and disk per container, index size in OpenSearch and MongoDB, EC2 cost per run. |

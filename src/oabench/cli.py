@@ -1,4 +1,4 @@
-"""Command line: oabench generate | verify | may-read | deploy."""
+"""Command line: oabench generate | verify | may-read | embed | load | check | search | speed | fresh | run | deploy | ec2."""
 
 import argparse
 import json
@@ -39,15 +39,19 @@ def main(argv=None) -> int:
     for name, text in (("load", "load a corpus with its embeddings into Hyland OpenArch"),
                        ("check", "check a sample of document reads against the oracle"),
                        ("search", "permission correctness, quality and latency of every search path"),
-                       ("speed", "search throughput and latency at 1, 8 and 32 concurrent users, and resources")):
+                       ("speed", "search throughput and latency at 1, 8 and 32 concurrent users, and resources"),
+                       ("fresh", "time to searchable for new, changed and deleted documents, idle and under load")):
         c = sub.add_parser(name, help=text)
         c.add_argument("data", type=Path)
         c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
         c.add_argument("--workers", type=int, default=16, help="parallel requests")
-        if name in ("search", "speed"):
+        if name in ("search", "speed", "fresh"):
             c.add_argument("--out", default=f"{name}.json", help="report file name in the run folder")
         if name == "load":
             c.add_argument("--resume", action="store_true", help="continue a stopped load from its journal")
+        if name == "fresh":
+            c.add_argument("--changes", type=int, default=50, help="probe documents per condition")
+            c.add_argument("--parallel", type=int, default=4, help="probes at a time")
         if name == "search":
             c.add_argument("--vector-hits", type=int, default=50, help="chunks asked for per vector search")
     r = sub.add_parser("run", help="full local run: deploy, load, check, search, speed, stop and wipe")
@@ -115,9 +119,17 @@ def main(argv=None) -> int:
                             log=lambda m: print(m, file=sys.stderr, flush=True))
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0 if summary["result"] == "PASS" else 1
-    if a.cmd in ("load", "check", "search", "speed"):
+    if a.cmd in ("load", "check", "search", "speed", "fresh"):
         from . import engine
         url = json.loads((a.run / "deployment.json").read_text())["engine_url"]
+        if a.cmd == "fresh":
+            from . import fresh
+            full = fresh.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
+                                 changes=a.changes, parallel=a.parallel, batch_workers=a.workers, out=a.out,
+                                 log=lambda m: print(m, file=sys.stderr, flush=True))
+            print(json.dumps({k: full[k] for k in ("result", "refused", "timeouts", "conditions")}, indent=2,
+                             sort_keys=True))
+            return 0 if full["result"] == "PASS" else 1
         if a.cmd == "speed":
             from . import speed
             full = speed.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),

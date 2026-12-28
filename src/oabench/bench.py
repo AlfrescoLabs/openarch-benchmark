@@ -1,4 +1,4 @@
-"""One full local run: start a fresh deployment, load, check, search, speed, stop and wipe.
+"""One full local run: start a fresh deployment, load, check, search, speed, time to searchable, stop and wipe.
 
 Every step writes its own report into the run folder; summary.json collects the headline numbers.
 """
@@ -8,7 +8,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import deploy, engine, search, speed
+from . import deploy, engine, fresh, search, speed
 
 
 def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int = 8090, workers: int = 8,
@@ -32,6 +32,9 @@ def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int 
         se = search.measure(data, run_dir, url, user_password)
         log("speed")
         sp = speed.measure(data, run_dir, url, user_password, seconds=speed_seconds)
+        # Last: its probe and batch documents live in their own folder, but they still add to the index.
+        log("fresh")
+        fr = fresh.measure(data, run_dir, url, user_password, batch_workers=workers, log=log)
     except BaseException:
         logs = run_dir / "container-logs"
         logs.mkdir(exist_ok=True)
@@ -59,7 +62,10 @@ def run(data: Path, run_dir: Path, settings: str, user_password: str, port: int 
         "speed": {path: {lv: {k: v[k] for k in ("per_s", "p50_ms", "p95_ms", "p99_ms", "refused", "client_processes", "resources")}
                          for lv, v in pv["levels"].items()} for path, pv in sp["paths"].items()},
         "index_sizes": sp["index_sizes"],
-        "result": "PASS" if (se["result"] == sp["result"] == "PASS" and not ck["mismatches"]) else "FAIL",
+        "fresh": {cond: {"delays": v["delays"], **({"background": v["background"]} if "background" in v else {})}
+                  for cond, v in fr["conditions"].items()},
+        "result": "PASS" if (se["result"] == sp["result"] == fr["result"] == "PASS" and not ck["mismatches"])
+                  else "FAIL",
         "total_s": round(time.monotonic() - started, 1),
     }
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")

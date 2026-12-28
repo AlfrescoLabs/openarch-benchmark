@@ -17,6 +17,7 @@ Hyland OpenArch on one node: the engine with its MongoDB and OpenSearch, through
 | --- | --- |
 | Ingest | How fast are documents, access lists, content and embeddings stored, and when does search find the last one? |
 | Search speed | Latency and throughput of HXQL full-text and vector search, as each user, at several numbers of concurrent users. |
+| Time to searchable | How long after a write does search show a new document, a new version and a deleted document, idle and under load? |
 | Permission correctness | Does each user get every document they may read, and nothing else? Results are compared with an oracle built from the generated data. |
 | Search quality | Do the right documents come back for each user (hit rate, MRR, nDCG) on a golden set? |
 | Resources and cost | CPU, memory, disk and index size, and the EC2 cost of a run. |
@@ -91,13 +92,19 @@ uv run oabench speed data/engine-10k-s42 --run results/run1
 
 Each search path runs on its own at 1, 8 and 32 concurrent users, 20 seconds per level, with the questions in a seeded random order. The client runs in several processes (4 users each), so one Python process does not limit the rate. `speed.json` has the throughput, the latency and the CPU and memory of each container per level. Every result is checked against the oracle here too.
 
+```bash
+uv run oabench fresh data/engine-10k-s42 --run results/run1
+```
+
+Measures the time from a write until a search shows it. Each probe document goes through three changes: new, new version (until the new state is found and the old state is gone) and delete. Each change is searched with HXQL full-text (a unique word in the title) and with vector search (a probe vector is a corpus vector with a little noise, and a hit counts only when its vector is the probe vector). The clock starts when the write call returns and stops when a search shows the change, so the delay is the indexing lag at the resolution of one search. 50 probes run idle and 50 while a background batch writes corpus documents with 16 workers (at most 20,000). The probes live in their own folder, which is deleted at the end. `fresh.json` has p50, p95, p99 and the maximum per change and path, the gap (how long a new version has no vector at all), and one row per probe with its start time. A change that is not visible after 600 seconds fails the run.
+
 ## Full run
 
 ```bash
 uv run oabench run data/engine-10k-s42 --run results/run1 --settings defaults
 ```
 
-Starts a fresh deployment, loads the corpus, checks reads, runs the search and speed measures, then stops the deployment and removes its data. `summary.json` in the run folder has the result (PASS or FAIL), every number and every version. A 100 thousand document run takes about 3 hours on an 8 vCPU machine.
+Starts a fresh deployment, loads the corpus, checks reads, runs the search, speed and time to searchable measures, then stops the deployment and removes its data. `summary.json` in the run folder has the result (PASS or FAIL), every number and every version. A 100 thousand document run takes about 3 hours on an 8 vCPU machine.
 
 ## EC2 environment
 
