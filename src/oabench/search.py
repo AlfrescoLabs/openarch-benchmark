@@ -155,10 +155,18 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
                         if d not in docs:
                             misses += 1
                             report["misses"].append({"path": path, "question": qid, "user": user, "doc": d})
+        kinds = sorted(set(acl_kind.values()))
+        per_kind = {k: {"leaks": 0, "misses": 0} for k in kinds}
+        for x in report["leaks"]:
+            if x["path"] == path:
+                per_kind[x["acl_kind"]]["leaks"] += 1
+        for x in report["misses"]:
+            if x["path"] == path:
+                per_kind[acl_kind[x["doc"]]]["misses"] += 1
         report["paths"][path] = {
             "private": path in PRIVATE_PATHS,
             "searches": len(rows), "refused": refused.get(path, 0), "leaks": leaks, "misses": misses, "reader_checks": reader_checks,
-            "results_outside_corpus": outside,
+            "results_outside_corpus": outside, "per_acl_kind": per_kind,
             "quality_readers": ranking(ranks, TOP),
             "quality_admin": ranking([next((i + 1 for i, d in enumerate(docs) if d in by_q[(path, qid)]["expected_doc_ids"]),
                                            None) for p, qid, u, docs, _ in rows if u == ADMIN_USER], TOP),

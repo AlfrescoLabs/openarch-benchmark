@@ -56,7 +56,7 @@ uv run oabench embed data/engine-10k-s42         # once per corpus
 uv run oabench embed-check data/engine-10k-s42   # embed a sample again, compare, and check the model digest
 ```
 
-The vectors go to `embeddings/<model>/` in the corpus folder, with the chunks, the model digest, the chunking rule and the checksums in `meta.json`. Every run loads these files, so every run searches the same vectors. Two embed runs give vectors that differ in the last bits (the model server does not give byte-identical floats), which is why the benchmark computes them once.
+The vectors go to `embeddings/<model>/` in the corpus folder, with the chunks, the model digest, the chunking rule and the checksums in `meta.json`. Every run loads these files, so every run searches the same vectors. Two embed runs give vectors that differ in the last bits (the model server does not give byte-identical floats), which is why the benchmark computes them once. `embed-check` embeds a sample again and passes when every vector has a cosine of at least 0.9999 with the stored one and the model digest is the same. The loader refuses vectors whose checksums, model or corpus do not match.
 
 ## Start the reference deployment
 
@@ -76,7 +76,7 @@ uv run oabench load data/engine-10k-s42 --run results/run1    # needs 'deploy up
 uv run oabench check data/engine-10k-s42 --run results/run1   # sample of reads as users and admin vs the oracle
 ```
 
-`load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the time and rate in `load.json`. It refuses vectors that do not match the corpus or the model. It records each finished folder, document and version in `load-journal.jsonl`, and prints its progress every minute. If a load stops, `load --resume` continues it: it skips the finished items and keeps what the engine already holds of the items that were in progress.
+`load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the total time and the documents, versions and vectors per second in `load.json`. It refuses vectors that do not match the corpus or the model. It records each finished folder, document and version in `load-journal.jsonl`, and prints its progress every minute. If a load stops, `load --resume` continues it: it skips the finished items and keeps what the engine already holds of the items that were in progress.
 
 ## Search measures
 
@@ -84,7 +84,7 @@ uv run oabench check data/engine-10k-s42 --run results/run1   # sample of reads 
 uv run oabench search data/engine-10k-s42 --run results/run1
 ```
 
-Runs every golden question as the administrator, as users who may read a right document and as users who may read none, through HXQL full-text search (title questions) and vector search (body questions). It writes `search.json` with leaks and misses against the oracle, hit rate, MRR and nDCG, latency, and the time the engine spends on authentication per request. Any leak fails the run.
+Runs every golden question as the administrator, as users who may read a right document and as users who may read none, through HXQL full-text search (title questions) and vector search (body questions). It writes `search.json` with leaks and misses against the oracle (also per kind of access list), hit rate, MRR and nDCG, latency, and the time the engine spends on authentication per request. Any leak fails the run.
 
 ```bash
 uv run oabench speed data/engine-10k-s42 --run results/run1

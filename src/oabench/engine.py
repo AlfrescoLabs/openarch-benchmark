@@ -346,6 +346,10 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         "vectors_settle": {"after_first_versions": settle_first, "after_new_versions": settle_latest},
         "documents_per_s": round(len(docs) / max(timings["documents_s"], 0.1), 1),
         "new_versions_per_s": round(updates / max(timings["new_versions_s"], 0.1), 1),
+        # Every chunk of every version is written once, in the first-version or the new-version phase.
+        "vectors_per_s": round(len(vectors.rows) / max(timings["documents_s"] + timings["new_versions_s"], 0.1), 1),
+        # Load time without stops: the write phases, the two vector waits and the full-text index wait.
+        "total_s": round(sum(timings.values()) + settle_first["wait_s"] + settle_latest["wait_s"], 1),
         # Until every first-version vector is searchable: the write time plus the indexing lag after it.
         "documents_per_s_searchable": round(len(docs) / max(timings["documents_s"] + settle_first["wait_s"], 0.1), 1),
     }
