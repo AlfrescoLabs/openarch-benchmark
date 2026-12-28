@@ -54,6 +54,12 @@ def main(argv=None) -> int:
             c.add_argument("--parallel", type=int, default=4, help="probes at a time")
         if name == "search":
             c.add_argument("--vector-hits", type=int, default=50, help="chunks asked for per vector search")
+    b = sub.add_parser("erb", help="fetch the pinned EnterpriseRAG-Bench files and build a corpus with a seeded "
+                                     "permission layer")
+    b.add_argument("--docs", type=int, help="documents to keep: every gold document plus a seeded sample (default all)")
+    b.add_argument("--seed", type=int, default=42)
+    b.add_argument("--cache", type=Path, default=Path("data/erb-cache"), help="folder for the downloaded files")
+    b.add_argument("--out", type=Path, help="output folder (default data/erb-<size>-s<seed>)")
     r = sub.add_parser("run", help="full local run: deploy, load, check, search, speed, stop and wipe")
     r.add_argument("data", type=Path)
     r.add_argument("--run", type=Path, required=True, help="new, empty run folder")
@@ -195,6 +201,21 @@ def main(argv=None) -> int:
             print("stopped" + (" and wiped" if a.wipe else ""))
         return 0
 
+    if a.cmd == "erb":
+        import shutil
+        import tempfile
+        from . import erb
+        tmp = Path(tempfile.mkdtemp(prefix="erb-", dir=a.cache.parent if a.cache.parent.exists() else None))
+        manifest = erb.build(a.cache, tmp, a.seed, a.docs, log=lambda m: print(m, file=sys.stderr, flush=True))
+        out = a.out or Path("data") / f"erb-{manifest['size']}-s{a.seed}"
+        if out.exists():
+            shutil.rmtree(tmp)
+            print(f"{out} exists; remove it first", file=sys.stderr)
+            return 1
+        tmp.rename(out)
+        print(json.dumps(manifest["counts"], indent=2))
+        print(f"written to {out}")
+        return 0
     if a.cmd == "generate":
         out = a.out or Path("data") / f"{a.profile}-{a.size}-s{a.seed}"
         manifest = generate(a.seed, a.size, out, a.profile)

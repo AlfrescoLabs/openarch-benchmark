@@ -62,3 +62,25 @@ def test_compute_store_and_check(tmp_path, server):
         fh.write(b"\x00\x00\x00\x00")
     with pytest.raises(ValueError, match="checksum"):
         embed.Vectors(data, "test/model")
+
+
+def test_fit_splits_a_refused_chunk(monkeypatch):
+    from oabench import embed
+
+    def fake(url, model, inputs):
+        if any(len(t) > 10 for t in inputs):
+            raise embed.TooLong("too large")
+        return [[float(len(t))] for t in inputs]
+
+    monkeypatch.setattr(embed, "_embed", fake)
+    text = "aaaa bbbb cccc dddd"
+    part = [({"doc": "d", "version": "1.0", "chunk": 0, "start": 0, "end": len(text)}, text),
+            ({"doc": "d", "version": "1.0", "chunk": 1, "start": 100, "end": 103}, "xyz")]
+    out = embed._fit("u", "m", part)
+    assert len(out) >= 3
+    pieces = [t for _, t, _ in out]
+    assert "".join(pieces[:-1]) == text and pieces[-1] == "xyz"
+    assert all(len(t) <= 10 for t in pieces)
+    assert [(r["start"], r["end"]) for r, _, _ in out][-1] == (100, 103)
+    starts = [r["start"] for r, _, _ in out[:-1]]
+    assert starts == sorted(starts) and starts[0] == 0

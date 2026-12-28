@@ -18,6 +18,12 @@ Conditions: idle, and under_load while a background batch writes corpus document
 the load's number of workers. The batch stops when the probes end or after BATCH_LIMIT documents, so the index
 cannot grow without bound; each row says whether the batch was still running when the probe ended.
 
+For a version, the gap is the time with no vector at all: the old vector is gone and the new one is not found yet.
+Each probe's start time (seconds since the condition started) is kept, so a delay that grows while the batch runs
+shows in the raw rows. When a vector change is not found in time, the probe reads the vector index directly: a
+vector that is indexed but not returned is counted as `indexed_not_found` (a recall miss of the approximate search),
+not as a failure.
+
 Probe and batch documents live in their own folder /oabench-fresh-<time>, which one test user may read; that user
 runs every search. The corpus folder is not touched. The folder is deleted at the end.
 """
@@ -32,7 +38,8 @@ from pathlib import Path
 
 from .deploy import ADMIN_USER, admin_password, principal_id
 from .embed import DEFAULT_MODEL, Vectors, slug
-from .engine import EVERYONE_ID, MIXIN, REFUSED, Client, EngineError, parquet
+from .deploy import OPENSEARCH
+from .engine import EVERYONE_ID, MIXIN, REFUSED, Client, EngineError, _opensearch, parquet
 from .oracle import _rows
 from .search import percentiles
 
@@ -90,6 +97,13 @@ class Probe:
         if out is None:
             return None
         return any(e["sysembed_docId"] == node and same_vector(e["sysembed_vector"], vector) for e in out["embeddings"])
+
+    def vector_indexed(self, vector: list[float], node: str) -> bool:
+        """Whether the vector index holds this vector for this document. Read from OpenSearch directly, to tell a
+        change that is not indexed from one that is indexed but not returned by the approximate search."""
+        out = _opensearch(OPENSEARCH, "/nuxeo_embeddings/_search",
+                          {"size": 20, "query": {"term": {"sysembed_docId": node}}, "_source": ["sysembed_vector"]})
+        return any(same_vector(h["_source"]["sysembed_vector"], vector) for h in out["hits"]["hits"])
 
     def _search(self, method: str, path: str, body: dict):
         try:
@@ -156,6 +170,8 @@ def run_probe(p: Probe, folder: str, rng: random.Random, base, k: int, t_cond: f
     writes["new"] = (t_vec - t) * 1000
     waits.append(background("new/vector", wait_for, lambda: p.vector_has(a_vec, node), True, t_vec))
     join(waits)
+    if out["new/vector"]["ms"] is None:
+        out["new/vector"]["indexed"] = p.vector_indexed(a_vec, node)
 
     # version
     t = time.monotonic()
@@ -171,6 +187,8 @@ def run_probe(p: Probe, folder: str, rng: random.Random, base, k: int, t_cond: f
     waits += [background("version/vector", wait_for, lambda: p.vector_has(b_vec, node), True, t_vec),
               background("version/vector_old_gone", wait_for, lambda: p.vector_has(a_vec, node), False, t_vec)]
     join(waits)
+    if out["version/vector"]["ms"] is None:
+        out["version/vector"]["indexed"] = p.vector_indexed(b_vec, node)
 
     # delete
     t = time.monotonic()
@@ -258,7 +276,9 @@ def summarize(results: list[dict]) -> dict:
         ms = [r["delays"][n]["ms"] for r in results if n in r["delays"]]
         found = [x for x in ms if x is not None]
         delays[n] = {**percentiles(found), "max_ms": max(found) if found else None,
-                     "timeouts": len(ms) - len(found)}
+                     "timeouts": len(ms) - len(found),
+                     # timeouts where the vector was in the index: the approximate search did not return it
+                     "indexed_not_found": sum(1 for r in results if r["delays"].get(n, {}).get("indexed"))}
     writes = {c: percentiles([r["write_ms"][c] for r in results]) for c in ("new", "version", "delete")}
     return {"probes": len(results), "delays": delays, "write_ms": writes}
 
@@ -318,7 +338,11 @@ def measure(data: Path, run: Path, base: str, user_password: str, changes: int =
             report["cleanup_error"] = str(e)[:300]
     report["refused"] = probe.refused
     timeouts = sum(d["timeouts"] for c in report["conditions"].values() for d in c["delays"].values())
+    missed = sum(d["indexed_not_found"] for c in report["conditions"].values() for d in c["delays"].values())
     report["timeouts"] = timeouts
-    report["result"] = "FAIL" if timeouts or probe.refused else "PASS"
+    report["indexed_not_found"] = missed
+    # A change that is not searchable in time fails the run. An indexed vector that the approximate search does not
+    # return is a recall miss: it is counted, and the search measure reports recall.
+    report["result"] = "FAIL" if timeouts - missed or probe.refused else "PASS"
     (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report

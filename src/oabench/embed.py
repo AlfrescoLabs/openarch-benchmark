@@ -2,7 +2,10 @@
 
 Chunking rule (fixed, version CHUNK_RULE): split the text of each document version at blank lines into paragraphs,
 then pack whole paragraphs into chunks of at most MAX_CHARS characters, in order, with no overlap. A paragraph
-longer than MAX_CHARS is split at sentence ends (". "). Every version of every document is embedded.
+longer than MAX_CHARS is split at sentence ends (". "). A chunk the model refuses as longer than its token limit
+(dense code or data can pass 512 tokens in 1000 characters) is split in two at the space nearest its middle, again
+until each part fits; chunks are then numbered in order. Every version of every document is embedded. Version v1
+of the rule had no such split; it gives the same chunks whenever no chunk is too long.
 
 Output in <corpus>/embeddings/<model slug>/:
 
@@ -21,12 +24,13 @@ import random
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 from .oracle import _rows
 
-CHUNK_RULE = "paragraphs-1000-v1"
+CHUNK_RULE = "paragraphs-1000-v2"
 MAX_CHARS = 1000
 DEFAULT_MODEL = "ai/mxbai-embed-large"
 DEFAULT_URL = "http://localhost:12434/engines/v1"
@@ -70,6 +74,10 @@ def model_digest(model: str) -> str | None:
         return None
 
 
+class TooLong(RuntimeError):
+    """The model server refused an input as longer than its token limit."""
+
+
 def _embed(url: str, model: str, inputs: list[str]) -> list[list[float]]:
     req = urllib.request.Request(url + "/embeddings", data=json.dumps({"model": model, "input": inputs}).encode(),
                                  headers={"Content-Type": "application/json"})
@@ -78,11 +86,37 @@ def _embed(url: str, model: str, inputs: list[str]) -> list[list[float]]:
             with urllib.request.urlopen(req, timeout=600) as resp:
                 data = json.load(resp)["data"]
             return [d["embedding"] for d in sorted(data, key=lambda d: d["index"])]
+        except urllib.error.HTTPError as e:
+            body = e.read()
+            if e.code == 500 and b"too large" in body:
+                raise TooLong(body[:200].decode(errors="replace")) from None
+            if attempt == 3:
+                raise
+            time.sleep(2 ** attempt)
         except OSError:
             if attempt == 3:
                 raise
             time.sleep(2 ** attempt)
     raise AssertionError("unreachable")
+
+
+def _fit(url: str, model: str, part: list[tuple[dict, str]]) -> list[tuple[dict, str, list[float]]]:
+    """Embeds a batch. If the server refuses one input as too long, embeds the inputs one by one and splits each
+    refused one in two at the space nearest its middle, until every part fits."""
+    try:
+        return [(r, t, v) for (r, t), v in zip(part, _embed(url, model, [t for _, t in part]))]
+    except TooLong:
+        if len(part) > 1:
+            return [x for item in part for x in _fit(url, model, [item])]
+    (row, text), = part
+    mid = len(text) // 2
+    cut = min((i for i in range(len(text)) if text[i] == " "), key=lambda i: abs(i - mid), default=mid)
+    cut = cut if 0 < cut < len(text) else mid
+    if cut == 0:
+        raise TooLong(f"{row['doc']}: a chunk of {len(text)} characters does not fit")
+    left = {**row, "end": row["start"] + cut}
+    right = {**row, "start": row["start"] + cut}
+    return _fit(url, model, [(left, text[:cut])]) + _fit(url, model, [(right, text[cut:])])
 
 
 def _sha256(path: Path) -> str:
@@ -111,11 +145,15 @@ def compute(data: Path, model: str = DEFAULT_MODEL, url: str = DEFAULT_URL, batc
 
     started = time.monotonic()
     dim = None
+    written, number = 0, {}
     with (out / "chunks.jsonl").open("w", encoding="ascii") as cf, (out / "vectors.f32").open("wb") as vf:
         for k in range(0, len(pending), batch):
             part = pending[k:k + batch]
-            vectors = _embed(url, model, [t for _, t in part])
-            for (row, _), vec in zip(part, vectors):
+            for row, _, vec in _fit(url, model, part):
+                key = (row["doc"], row["version"])
+                row = {**row, "chunk": number.get(key, 0)}
+                number[key] = row["chunk"] + 1
+                written += 1
                 dim = dim or len(vec)
                 if len(vec) != dim:
                     raise RuntimeError(f"vector of {len(vec)} values, expected {dim}")
@@ -129,8 +167,8 @@ def compute(data: Path, model: str = DEFAULT_MODEL, url: str = DEFAULT_URL, batc
     elapsed = time.monotonic() - started
     meta = {
         "model": model, "model_digest": digest, "server": url, "dim": dim,
-        "chunk_rule": CHUNK_RULE, "max_chars": MAX_CHARS, "chunks": len(pending),
-        "compute_s": round(elapsed, 1), "chunks_per_s": round(len(pending) / max(elapsed, 0.001), 1),
+        "chunk_rule": CHUNK_RULE, "max_chars": MAX_CHARS, "chunks": written, "chunks_split": written - len(pending),
+        "compute_s": round(elapsed, 1), "chunks_per_s": round(written / max(elapsed, 0.001), 1),
         "corpus_documents_sha256": _sha256(data / "tree/documents.jsonl"),
         "sha256": {"chunks.jsonl": _sha256(out / "chunks.jsonl"), "vectors.f32": _sha256(out / "vectors.f32")},
     }

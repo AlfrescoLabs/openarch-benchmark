@@ -197,11 +197,12 @@ def _refresh_interval(value: str, opensearch: str = OPENSEARCH) -> dict:
 
 def down(run: Path, wipe: bool) -> None:
     run = Path(run)
-    settings = json.loads((run / "deployment.json").read_text())["settings"]
+    record = run / "deployment.json"
+    # A start that failed writes no deployment.json. Stopping needs no setting value, only the variables the compose
+    # file requires, so the defaults do then, and also when the run's settings file is gone (a removed experiment).
+    settings = json.loads(record.read_text())["settings"] if record.exists() else "defaults"
     try:
         settings_path(settings)
     except ValueError:
-        # The settings file of this run is gone (a removed experiment). Stopping needs no setting value, only the
-        # variables the compose file requires, so the defaults do.
         settings = "defaults"
     _compose(settings, run, 8090, "down", *(["-v"] if wipe else []))

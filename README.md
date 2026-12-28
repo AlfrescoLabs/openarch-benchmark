@@ -47,6 +47,21 @@ The output folder holds the users and groups, the folders and documents with the
 
 The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly or through a group) decides. A level that does not inherit stops the walk. No matching entry means no access. The default profile, `engine`, uses allow entries and folders that do not inherit. The `full` profile adds deny entries; at one level, deny wins over allow.
 
+## Second corpus: EnterpriseRAG-Bench
+
+[EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG-Bench) (MIT) is an outside dataset: about 500 thousand synthetic documents of a fictional company (chat, email, tickets, wiki, drive, CRM, code reviews, meeting notes) and 500 questions with gold documents. It has no permissions, so the benchmark adds a seeded permission layer of its own.
+
+```bash
+uv run oabench erb --docs 10000 --seed 42    # every gold document plus a seeded sample; leave out --docs for all
+uv run oabench verify data/erb-10k-s42
+```
+
+One command downloads the pinned files (the Hugging Face dataset at revision `69916e3`, and the document paths and employee directory from the GitHub repository at commit `d36685e`), checks their SHA-256 and builds the corpus in the same layout as `generate`, so every step below works on it. The checksums are in `manifest.json` and in `search.json`. The dataset asks that its files never end up in training data: they stay in `data/`, which git ignores.
+
+The permission layer comes from the source path of each document, the email headers and the employee directory. Users are the people of the directory; groups are the departments, inside an all-staff group. A mailbox is readable by its owner, and each thread also by the people in its From, To and Cc lines. A chat channel is readable by the departments that work there plus a seeded tenth of the others. Wiki spaces, shared drives, ticket projects, repositories, meeting folders and CRM records are readable by the departments of a fixed table. A personal drive file has a seeded owner, and a seeded 3% of the other documents name 3 to 8 readers of their own. The same seed gives byte-identical output.
+
+Limits: the scores are retrieval only (the dataset's answer metrics need a model judge), so they do not compare with its leaderboard. The text is folded to ASCII. Title questions for HXQL full-text search use the title of a gold document, because the dataset questions are written for semantic search. The permission layer is ours, not part of the dataset.
+
 ## Compute the embeddings
 
 Needs a local OpenAI-compatible model server, for example Docker Model Runner with `docker model pull ai/mxbai-embed-large`.
@@ -96,7 +111,7 @@ Each search path runs on its own at 1, 8 and 32 concurrent users, 20 seconds per
 uv run oabench fresh data/engine-10k-s42 --run results/run1
 ```
 
-Measures the time from a write until a search shows it. Each probe document goes through three changes: new, new version (until the new state is found and the old state is gone) and delete. Each change is searched with HXQL full-text (a unique word in the title) and with vector search (a probe vector is a corpus vector with a little noise, and a hit counts only when its vector is the probe vector). The clock starts when the write call returns and stops when a search shows the change, so the delay is the indexing lag at the resolution of one search. 50 probes run idle and 50 while a background batch writes corpus documents with 16 workers (at most 20,000). The probes live in their own folder, which is deleted at the end. `fresh.json` has p50, p95, p99 and the maximum per change and path, the gap (how long a new version has no vector at all), and one row per probe with its start time. A change that is not visible after 600 seconds fails the run.
+Measures the time from a write until a search shows it. Each probe document goes through three changes: new, new version (until the new state is found and the old state is gone) and delete. Each change is searched with HXQL full-text (a unique word in the title) and with vector search (a probe vector is a corpus vector with a little noise, and a hit counts only when its vector is the probe vector). The clock starts when the write call returns and stops when a search shows the change, so the delay is the indexing lag at the resolution of one search. 50 probes run idle and 50 while a background batch writes corpus documents with 16 workers (at most 20,000). The probes live in their own folder, which is deleted at the end. `fresh.json` has p50, p95, p99 and the maximum per change and path, the gap (how long a new version has no vector at all), and one row per probe with its start time. A change that is not visible after 600 seconds fails the run, unless the vector is in the index and the approximate search does not return it: that case is counted apart as a recall miss.
 
 ## Full run
 

@@ -274,7 +274,9 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         child_id = node_at(f"{path}/_e_{typ}") if doc_id else None
         if doc_id is None:
             blob = client.upload(d["name"], "text/plain", first["text"].encode("ascii"))
-            body = {"sys_primaryType": "SysFile", "sys_name": d["name"], "sys_title": d["name"].removesuffix(".txt"),
+            # The corpus title when it has one (EnterpriseRAG-Bench), else the name without ".txt".
+            title = d.get("title") or d["name"].removesuffix(".txt")
+            body = {"sys_primaryType": "SysFile", "sys_name": d["name"], "sys_title": title,
                     "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": first["text"], "sys_mixinTypes": [MIXIN]}
             if (entries := acl(d)) is not None:
                 body["sys_acl"] = entries

@@ -57,6 +57,9 @@ flowchart LR
 - Access lists use allow entries for users and groups, and folders that do not inherit. Groups are written flat into the users file of the engine; the oracle resolves nested groups the same
   way, so the result is equal.
 - Text is plain text. Office and PDF files are out of scope for the first version.
+- Second corpus, optional: EnterpriseRAG-Bench (MIT), pinned by revision and SHA-256, with a seeded permission
+  layer of our own built from the source paths, the email headers and the employee directory. Same layout as the
+  generated corpus; its questions can have several right documents. Retrieval metrics only.
 
 ## Embeddings
 

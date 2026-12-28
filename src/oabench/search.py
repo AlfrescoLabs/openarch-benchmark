@@ -172,6 +172,11 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
                                            None) for p, qid, u, docs, _ in rows if u == ADMIN_USER], TOP),
             "latency": percentiles([ms for *_, ms in rows]),
         }
+    manifest = json.loads((data / "manifest.json").read_text())
+    report["corpus"] = {k: manifest[k] for k in ("profile", "size", "seed", "generator_version", "source")
+                        if k in manifest}
+    meta = Vectors(data).meta
+    report["embedding"] = {k: meta.get(k) for k in ("model", "model_digest", "dim", "chunk_rule")}
     report["auth_overhead"] = auth_overhead(base, admin)
     report["refused"] = sum(refused.values())
     report["result"] = "FAIL" if report["leaks"] or report["refused"] else "PASS"
