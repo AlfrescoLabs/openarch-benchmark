@@ -13,7 +13,8 @@ first version as the file and as the full text, and its vectors as the Parquet c
 version replaces the file, the full text and the vectors.
 
 Load in two phases: every document with its first version, a wait until the vector index holds all of them, then
-the later versions, and a second wait. The journal in the run folder records each finished item, so a stopped load
+the later versions, and a second wait. With `body`, the text of each version also goes into the CinRemote ingest
+property that the engine folds into `sys_fulltext`, so HXQL full-text search covers the body (see body_text). The journal in the run folder records each finished item, so a stopped load
 continues with `--resume`. `check` then compares the vectors of each document in the index with the
 chunks of its latest version.
 """
@@ -40,6 +41,25 @@ from .oracle import Oracle, _rows
 
 EVERYONE_ID = "__Everyone__"
 MIXIN = "SysHasEmbeddings"
+TEXT_PROPERTY = "contentLake_extractedText"
+
+
+def body_text(text: str) -> dict:
+    """Fields that make the body searchable by HXQL full-text, the way App for OpenArch writes them: the engine folds
+    the ingest properties of the CinRemote mixin into its analysed `sys_fulltext` index. `sys_fulltextBinary` is
+    sent too, as App does, but the engine does not expose it to HXQL."""
+    return {"sys_fulltextBinary": text, "cin_ingestProperties": {TEXT_PROPERTY: text},
+            "cin_ingestPropertyNames": [TEXT_PROPERTY]}
+
+
+MIXINS = [MIXIN, "CinRemote"]
+
+
+def text_mode(body: bool):
+    """(fields for a version's text, mixins) for the chosen mode: title-only by default, or body text."""
+    if body:
+        return body_text, MIXINS
+    return (lambda text: {"sys_fulltextBinary": text}), [MIXIN]
 PARQUET_SCHEMA = pa.schema([
     ("id", pa.string()), ("type", pa.string()), ("vector", pa.list_(pa.float64())),
     ("text", pa.string()), ("location", pa.string()), ("blobref", pa.string()),
@@ -151,6 +171,7 @@ class Journal:
         self.lock = threading.Lock()
         self.done: dict[str, dict[str, dict]] = {"folder": {}, "doc": {}, "versions": {}}
         self.started: dict[str, set[str]] = {"folder": set(), "doc": set(), "versions": set()}
+        self.start_t: dict[str, dict[str, float]] = {"folder": {}, "doc": {}, "versions": {}}
         self.marks: dict[str, dict] = {}
         self.times: dict[str, list[float]] = {"folder": [], "doc": [], "versions": []}
         if path.exists():
@@ -168,6 +189,7 @@ class Journal:
             self.marks[r["name"]] = r
         elif r["e"] == "start":
             self.started[r["k"]].add(r["id"])
+            self.start_t[r["k"]][r["id"]] = r["t"]
         else:
             self.done[r["k"]][r["id"]] = r
             self.times[r["k"]].append(r["t"])
@@ -207,8 +229,12 @@ def active_seconds(times: list[float], gap_s: float = GAP_S) -> float:
 
 
 def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAULT_MODEL, resume: bool = False,
-         log=None) -> dict:
+         log=None, body: bool = False) -> dict:
+    """By default the text of each version goes only into sys_fulltextBinary, which the engine does not expose to
+    HXQL, so full-text search sees names and titles (as up to version 0.2). With body, it is also written the way App
+    for OpenArch writes it (see body_text), so HXQL full-text search covers the body."""
     data, run = Path(data), Path(run)
+    text_fields, mixins = text_mode(body)
     manifest = json.loads((data / "manifest.json").read_text())
     vectors = Vectors(data, model)  # refuses vectors of another corpus or model, or with a bad checksum
     by_version = vectors.by_version()
@@ -229,6 +255,11 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         raise EngineError(f"/{root_name} already exists; start from a wiped deployment")
     journal = Journal(journal_path, {"folder": len(folders), "doc": len(docs), "versions": len(later)}, log)
     resumed = bool(journal.done["folder"] or journal.started["folder"])
+    mode = "body_text" if body else "title_only"
+    if "mode" in journal.marks and journal.marks["mode"]["value"] != mode:
+        raise EngineError(f"this load ran as {journal.marks['mode']['value']}; resume it the same way")
+    if "mode" not in journal.marks:
+        journal.write(e="mark", name="mode", value=mode)
     ids: dict[str, str] = {k: r["node"] for k, r in journal.done["folder"].items()}
     children: dict[str, str] = {}
     for k, r in journal.done["doc"].items():
@@ -277,7 +308,7 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
             # The corpus title when it has one (EnterpriseRAG-Bench), else the name without ".txt".
             title = d.get("title") or d["name"].removesuffix(".txt")
             body = {"sys_primaryType": "SysFile", "sys_name": d["name"], "sys_title": title,
-                    "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": first["text"], "sys_mixinTypes": [MIXIN]}
+                    "sysfile_blob": {"uploadId": blob}, **text_fields(first["text"]), "sys_mixinTypes": mixins}
             if (entries := acl(d)) is not None:
                 body["sys_acl"] = entries
             doc_id = client.create(ids[d["parent"]], body)["sys_id"]
@@ -294,7 +325,7 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         journal.write(e="start", k="versions", id=d["id"])
         for v in d["versions"][1:]:
             blob = client.upload(d["name"], "text/plain", v["text"].encode("ascii"))
-            client.update(ids[d["id"]], {"sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": v["text"]})
+            client.update(ids[d["id"]], {"sysfile_blob": {"uploadId": blob}, **text_fields(v["text"])})
             emb = client.upload("embeddings.parquet", "application/x-parquet",
                                 parquet(typ, rows_for(d["id"], v["label"], v["text"])))
             client.update(children[d["id"]], {"sysemb_embeddings": {"uploadId": emb}})
@@ -329,6 +360,7 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
             list(pool.map(new_versions, todo))
         timings["new_versions_s"] = journal.active_s("versions")
         settle_latest = wait_vectors(data, run, "latest", ids, by_version)
+        tiers = _by_size_tier(docs, journal, by_version)
     finally:
         journal.close()
     updates = sum(len(d["versions"]) - 1 for d in later)
@@ -342,7 +374,7 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         for k in sorted(ids):
             fh.write(json.dumps({"id": k, "node": ids[k]}, sort_keys=True) + "\n")
     report = {
-        "root": f"/{root_name}", "workers": workers, "embedding_type": typ, "resumed": resumed,
+        "root": f"/{root_name}", "workers": workers, "embedding_type": typ, "resumed": resumed, "text_mode": mode,
         "counts": {"folders": len(folders), "documents": len(docs), "versions": versions, "chunks": len(vectors.rows)},
         "timings": timings,
         "vectors_settle": {"after_first_versions": settle_first, "after_new_versions": settle_latest},
@@ -355,8 +387,34 @@ def load(data: Path, run: Path, base: str, workers: int = 16, model: str = DEFAU
         # Until every first-version vector is searchable: the write time plus the indexing lag after it.
         "documents_per_s_searchable": round(len(docs) / max(timings["documents_s"] + settle_first["wait_s"], 0.1), 1),
     }
+    if tiers:
+        report["by_size_tier"] = tiers
     (run / "load.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
+
+
+def _by_size_tier(docs: list[dict], journal: "Journal", by_version: dict) -> dict:
+    """Write time of the first version per document, by size tier (large documents of `generate --long`; the others
+    are "short"), from the start and done times in the journal. Empty when the corpus has no large documents."""
+    if not any("size_tier" in d for d in docs):
+        return {}
+    groups: dict[str, list[tuple[float, int, int]]] = {}
+    for d in docs:
+        start, done = journal.start_t["doc"].get(d["id"]), journal.done["doc"].get(d["id"])
+        if start is None or done is None:
+            continue
+        first = d["versions"][0]
+        groups.setdefault(d.get("size_tier", "short"), []).append(
+            (done["t"] - start, len(first["text"]), len(by_version[(d["id"], first["label"])])))
+    out = {}
+    for tier, rows in sorted(groups.items()):
+        secs = sorted(r[0] for r in rows)
+        total = sum(secs)
+        out[tier] = {"documents": len(rows), "chars": sum(r[1] for r in rows), "vectors": sum(r[2] for r in rows),
+                     "seconds_p50": round(secs[len(secs) // 2], 2), "seconds_max": round(secs[-1], 2),
+                     "chars_per_s": round(sum(r[1] for r in rows) / max(total, 0.001)),
+                     "vectors_per_s": round(sum(r[2] for r in rows) / max(total, 0.001), 1)}
+    return out
 
 
 def check(data: Path, run: Path, base: str, user_password: str, per_kind: int = 40, seed: int = 1,

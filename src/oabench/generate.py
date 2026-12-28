@@ -11,6 +11,10 @@ Layout of the output folder:
     golden/questions.jsonl   questions with one right document and users with and without access
     golden/title_questions.jsonl   title queries for full-text search, their right documents and users
 
+With `long_docs`, a seeded set of documents grows to size tiers up to a whole book (see long.py); documents.jsonl
+then has `size_tier` on those documents, golden questions about them have `size_tier` and `depth`, and the manifest
+has a `long` section. Without it, the output is the same as before.
+
 Every file is sorted and written with fixed JSON settings, so the same seed gives byte-identical output.
 """
 
@@ -19,7 +23,7 @@ import json
 from pathlib import Path
 
 from . import GENERATOR_VERSION
-from .text import golden, title_golden, write_texts
+from .text import GOLDEN_USERS, golden, title_golden, write_texts
 from .world import World, build
 
 
@@ -34,10 +38,15 @@ def _write_jsonl(path: Path, rows) -> None:
             fh.write(_dump(row) + "\n")
 
 
-def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
+def generate(seed: int, size: str, out: Path, profile: str = "engine", long_docs: bool = False) -> dict:
     world = build(seed, size, profile)
     texts, facts = write_texts(world)
     questions = golden(world, facts)
+    grown = {}
+    if long_docs:
+        from . import long
+        grown = long.grow(world, texts, facts)
+        questions = long.tag_questions(world, questions, facts, grown, GOLDEN_USERS)
     title_questions = title_golden(world)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -57,6 +66,7 @@ def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
         "inherit": d.node.inherit, "aces": [a.to_json() for a in d.node.aces], "acl": acl_id(d.node.readers),
         "acl_kind": d.acl_kind, "project": d.project, "department": d.department, "doc_type": d.doc_type,
         "author": d.author, "versions": [{"label": f"{i + 1}.0", "text": t} for i, t in enumerate(texts[d.node.id])],
+        **({"size_tier": grown[d.node.id]["tier"]} if d.node.id in grown else {}),
     } for d in world.documents]
 
     users = world.directory.users
@@ -87,6 +97,16 @@ def generate(seed: int, size: str, out: Path, profile: str = "engine") -> dict:
         },
         "sha256": {rel: hashlib.sha256((out / rel).read_bytes()).hexdigest() for rel in sorted(files)},
     }
+    if long_docs:
+        from . import long
+        manifest["long"] = {
+            "tiers": {t: {"chars": [lo, hi], "share": share, "at_least": least}
+                      for t, (lo, hi, share, least) in long.TIERS.items()},
+            "depths": long.DEPTHS,
+            "documents": _count(g["tier"] for g in grown.values()),
+            "chars": {t: sum(g["chars"] for g in grown.values() if g["tier"] == t) for t in long.TIERS},
+            "largest_chars": max((g["chars"] for g in grown.values()), default=0),
+        }
     (out / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="ascii")
     return manifest
 

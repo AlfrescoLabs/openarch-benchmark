@@ -39,7 +39,7 @@ from pathlib import Path
 from .deploy import ADMIN_USER, admin_password, principal_id
 from .embed import DEFAULT_MODEL, Vectors, slug
 from .deploy import OPENSEARCH
-from .engine import EVERYONE_ID, MIXIN, REFUSED, Client, EngineError, _opensearch, parquet
+from .engine import EVERYONE_ID, REFUSED, Client, EngineError, _opensearch, parquet, text_mode
 from .oracle import _rows
 from .search import percentiles
 
@@ -80,8 +80,9 @@ def same_vector(a: list[float], b: list[float]) -> bool:
 class Probe:
     """Writes as the administrator; searches as the test user, without retries (a refused search is counted)."""
 
-    def __init__(self, writer: Client, reader: Client, root: str, typ: str):
+    def __init__(self, writer: Client, reader: Client, root: str, typ: str, body: bool = False):
         self.writer, self.reader, self.root, self.typ = writer, reader, root, typ
+        self.fields, self.mixins = text_mode(body)
         self.refused = 0
         self.lock = threading.Lock()
 
@@ -159,8 +160,8 @@ def run_probe(p: Probe, folder: str, rng: random.Random, base, k: int, t_cond: f
     start_s = round(t - t_cond, 1)
     blob = w.upload(name, "text/plain", text_a.encode("ascii"))
     node = w.create(folder, {"sys_primaryType": "SysFile", "sys_name": name, "sys_title": f"fresh {a_word}",
-                             "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": text_a,
-                             "sys_mixinTypes": [MIXIN]})["sys_id"]
+                             "sysfile_blob": {"uploadId": blob}, **p.fields(text_a),
+                             "sys_mixinTypes": p.mixins})["sys_id"]
     t_doc = time.monotonic()
     waits = [background("new/hxql_title", wait_for, lambda: p.hxql_has(a_word, node), True, t_doc)]
     emb = w.upload("embeddings.parquet", "application/x-parquet", parquet(p.typ, [_row(k, "a", a_vec, text_a)]))
@@ -176,7 +177,7 @@ def run_probe(p: Probe, folder: str, rng: random.Random, base, k: int, t_cond: f
     # version
     t = time.monotonic()
     blob = w.upload(name, "text/plain", text_b.encode("ascii"))
-    w.update(node, {"sys_title": f"fresh {b_word}", "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": text_b})
+    w.update(node, {"sys_title": f"fresh {b_word}", "sysfile_blob": {"uploadId": blob}, **p.fields(text_b)})
     t_doc = time.monotonic()
     waits = [background("version/hxql_title", wait_for, lambda: p.hxql_has(b_word, node), True, t_doc),
              background("version/hxql_title_old_gone", wait_for, lambda: p.hxql_has(a_word, node), False, t_doc)]
@@ -213,8 +214,10 @@ class Batch:
     """Background load: workers write corpus documents (first version text and stored vectors) into a folder,
     without pause, until stopped."""
 
-    def __init__(self, writer: Client, folder: str, data: Path, model: str, workers: int, limit: int = BATCH_LIMIT):
+    def __init__(self, writer: Client, folder: str, data: Path, model: str, workers: int, limit: int = BATCH_LIMIT,
+                 body: bool = False):
         self.writer, self.folder, self.workers, self.limit = writer, folder, workers, limit
+        self.fields, self.mixins = text_mode(body)
         self.vectors = Vectors(data, model)
         self.typ = slug(model)
         by_version = self.vectors.by_version()
@@ -235,8 +238,8 @@ class Batch:
             name = f"batch-{i}.txt"
             blob = w.upload(name, "text/plain", v["text"].encode("ascii"))
             node = w.create(self.folder, {"sys_primaryType": "SysFile", "sys_name": name, "sys_title": name,
-                                          "sysfile_blob": {"uploadId": blob}, "sys_fulltextBinary": v["text"],
-                                          "sys_mixinTypes": [MIXIN]})["sys_id"]
+                                          "sysfile_blob": {"uploadId": blob}, **self.fields(v["text"]),
+                                          "sys_mixinTypes": self.mixins})["sys_id"]
             rows = []
             for j in chunks:
                 r = self.vectors.rows[j]
@@ -285,7 +288,7 @@ def summarize(results: list[dict]) -> dict:
 
 def measure(data: Path, run: Path, base: str, user_password: str, changes: int = 50, parallel: int = 4,
             batch_workers: int = 16, model: str = DEFAULT_MODEL, seed: int = 1, out: str = "fresh.json",
-            log=print) -> dict:
+            log=print, body: bool = False) -> dict:
     data, run = Path(data), Path(run)
     users = [u["name"] for u in _rows(data / "world/users.jsonl")]
     reader_name = users[0]
@@ -305,7 +308,7 @@ def measure(data: Path, run: Path, base: str, user_password: str, changes: int =
     def folder(name):
         return writer.create(root, {"sys_primaryType": "SysFolder", "sys_name": name, "sys_title": name})["sys_id"]
 
-    probe = Probe(writer, reader, f"/{root_name}", typ)
+    probe = Probe(writer, reader, f"/{root_name}", typ, body)
     rng = random.Random(seed)
     report = {"root": f"/{root_name}", "reader": reader_name, "changes_per_type": changes, "parallel": parallel,
               "poll_pause_ms": POLL_S * 1000, "timeout_s": TIMEOUT_S, "conditions": {}}
@@ -323,7 +326,7 @@ def measure(data: Path, run: Path, base: str, user_password: str, changes: int =
         idle = probes("idle", 0)
         report["conditions"]["idle"] = {**summarize(idle), "rows": idle}
         log(f"fresh: under load ({batch_workers} batch workers, {WARMUP_S:.0f} s warm-up), {changes} probes")
-        with Batch(writer, folder("batch"), data, model, batch_workers) as batch:
+        with Batch(writer, folder("batch"), data, model, batch_workers, body=body) as batch:
             time.sleep(WARMUP_S)
             loaded = probes("under_load", changes, batch)
         report["conditions"]["under_load"] = {**summarize(loaded), "background": batch.summary(),

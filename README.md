@@ -47,6 +47,20 @@ The output folder holds the users and groups, the folders and documents with the
 
 The permission rule: walk from the document up to the root. The closest level with an entry that matches the user (directly or through a group) decides. A level that does not inherit stops the walk. No matching entry means no access. The default profile, `engine`, uses allow entries and folders that do not inherit. The `full` profile adds deny entries; at one level, deny wins over allow.
 
+## Large documents
+
+```bash
+uv run oabench generate --size 10k --seed 42 --long   # writes data/engine-10k-s42-long
+```
+
+Content management systems hold contracts, manuals and books, not only short notes. With `--long`, a seeded set of documents grows to three size tiers: about 10 pages (25 thousand characters, 1% of the documents), about 100 pages (250 thousand, 0.1%) and a whole book (1 to 2 million, 0.03%). Each fact in a long document moves to a known depth (start, middle or end of the text), and every such fact gets a golden question. `search.json` then shows quality per size tier and per depth, and how often the 50 chunks of a vector search give fewer than 10 documents (one long document can fill the window). `load.json` shows the write time per tier. Without `--long`, the output is the same as before.
+
+```bash
+uv run oabench limits data/engine-10k-s42-long --run results/run1
+```
+
+Probes the engine on a running deployment, step by step until the first refusal: full text of 0.25 to 32 million characters in one document, 1 to 20 thousand vectors in one document (with the time until every vector is indexed and searchable), and names of 100 to 300 characters with and without `enforceSysName`. It writes `limits.json`. `summary.json` of a full run also has the index size per million characters of text.
+
 ## Second corpus: EnterpriseRAG-Bench
 
 [EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG-Bench) (MIT) is an outside dataset: about 500 thousand synthetic documents of a fictional company (chat, email, tickets, wiki, drive, CRM, code reviews, meeting notes) and 500 questions with gold documents. It has no permissions, so the benchmark adds a seeded permission layer of its own.
@@ -93,13 +107,15 @@ uv run oabench check data/engine-10k-s42 --run results/run1   # sample of reads 
 
 `load` writes the folders and documents with their access lists, every version (file and full text) and the stored vectors, and reports the total time and the documents, versions and vectors per second in `load.json`. It refuses vectors that do not match the corpus or the model. It records each finished folder, document and version in `load-journal.jsonl`, and prints its progress every minute. If a load stops, `load --resume` continues it: it skips the finished items and keeps what the engine already holds of the items that were in progress.
 
+By default, `load` writes the text of each version into `sys_fulltextBinary`, which the engine does not expose to HXQL, so full-text search sees names, titles and descriptions only. `load --body-text` (and `run --body-text`, `fresh --body-text`) also writes it the way App for OpenArch does: into the ingest property `contentLake_extractedText` of the CinRemote mixin, which the engine folds into its `sys_fulltext` index, so HXQL full-text search covers the body. Body text is opt-in for now: with large documents it changes the index size and the search results a lot, and those runs are still being checked. `load.json` and `summary.json` name the mode in `text_mode`.
+
 ## Search measures
 
 ```bash
 uv run oabench search data/engine-10k-s42 --run results/run1
 ```
 
-Runs every golden question as the administrator, as users who may read a right document and as users who may read none, through HXQL full-text search (title questions) and vector search (body questions). It writes `search.json` with leaks and misses against the oracle (also per kind of access list), hit rate, MRR and nDCG, latency, and the time the engine spends on authentication per request. Any leak fails the run.
+Runs every golden question as the administrator, as users who may read a right document and as users who may read none, through HXQL full-text search (title questions, and the body questions as keywords, which find body text only with `--body-text`) and vector search (body questions). It writes `search.json` with leaks and misses against the oracle (also per kind of access list), hit rate, MRR and nDCG, latency, and the time the engine spends on authentication per request. Any leak fails the run.
 
 ```bash
 uv run oabench speed data/engine-10k-s42 --run results/run1
@@ -139,6 +155,8 @@ uv run oabench ec2 leftovers                              # anything with the ta
 ## Results
 
 Two sets of results, both with seed 42: 10 thousand and 100 thousand documents on one EC2 machine (16 December 2026), and 1 million documents on a laptop (18 December 2026, [below](#1-million-documents-on-a-laptop)).
+
+The results below come from versions 0.1 and 0.2, with names and titles only for full-text search (the default, see "Load and check").
 
 ### 10 thousand and 100 thousand documents on EC2
 

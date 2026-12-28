@@ -19,7 +19,8 @@ def main(argv=None) -> int:
     g.add_argument("--seed", type=int, default=42)
     g.add_argument("--profile", choices=sorted(PROFILES), default="engine",
                    help="engine: access lists Hyland OpenArch stores (no Read deny); full: with deny entries")
-    g.add_argument("--out", type=Path, help="output folder (default data/<profile>-<size>-s<seed>)")
+    g.add_argument("--long", action="store_true", help="add large documents, up to a whole book (see long.py)")
+    g.add_argument("--out", type=Path, help="output folder (default data/<profile>-<size>-s<seed>[-long])")
     v = sub.add_parser("verify", help="check checksums and the oracle against the permission rule")
     v.add_argument("data", type=Path)
     m = sub.add_parser("may-read", help="ask the oracle whether a user may read a document")
@@ -40,7 +41,8 @@ def main(argv=None) -> int:
                        ("check", "check a sample of document reads against the oracle"),
                        ("search", "permission correctness, quality and latency of every search path"),
                        ("speed", "search throughput and latency at 1, 8 and 32 concurrent users, and resources"),
-                       ("fresh", "time to searchable for new, changed and deleted documents, idle and under load")):
+                       ("fresh", "time to searchable for new, changed and deleted documents, idle and under load"),
+                       ("limits", "engine limits for large documents: full text size, vectors per document, names")):
         c = sub.add_parser(name, help=text)
         c.add_argument("data", type=Path)
         c.add_argument("--run", type=Path, required=True, help="run folder of 'deploy up'")
@@ -49,9 +51,16 @@ def main(argv=None) -> int:
             c.add_argument("--out", default=f"{name}.json", help="report file name in the run folder")
         if name == "load":
             c.add_argument("--resume", action="store_true", help="continue a stopped load from its journal")
+            c.add_argument("--body-text", action="store_true",
+                           help="also write the text the App for OpenArch way, so HXQL full-text covers the body")
+        if name == "limits":
+            c.add_argument("--out", default="limits.json", help="report file name in the run folder")
+            c.add_argument("--max-text", type=int, default=32_000_000, help="largest full text to try, characters")
+            c.add_argument("--max-vectors", type=int, default=20_000, help="most vectors in one document to try")
         if name == "fresh":
             c.add_argument("--changes", type=int, default=50, help="probe documents per condition")
             c.add_argument("--parallel", type=int, default=4, help="probes at a time")
+            c.add_argument("--body-text", action="store_true", help="write probe and batch text the App way")
         if name == "search":
             c.add_argument("--vector-hits", type=int, default=50, help="chunks asked for per vector search")
     b = sub.add_parser("erb", help="fetch the pinned EnterpriseRAG-Bench files and build a corpus with a seeded "
@@ -68,6 +77,8 @@ def main(argv=None) -> int:
     r.add_argument("--workers", type=int, default=16, help="load workers")
     r.add_argument("--speed-seconds", type=int, default=20, help="seconds per path and level")
     r.add_argument("--keep", action="store_true", help="leave the deployment running")
+    r.add_argument("--body-text", action="store_true",
+                   help="also load the text the App for OpenArch way, so HXQL full-text covers the body")
     d = sub.add_parser("deploy", help="start or stop the reference deployment of Hyland OpenArch")
     dsub = d.add_subparsers(dest="action", required=True)
     du = dsub.add_parser("up", help="write the users file and start the deployment")
@@ -121,17 +132,24 @@ def main(argv=None) -> int:
     if a.cmd == "run":
         from . import bench
         summary = bench.run(a.data, a.run, a.settings, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
-                            a.port, a.workers, a.speed_seconds, a.keep,
+                            a.port, a.workers, a.speed_seconds, a.keep, body=a.body_text,
                             log=lambda m: print(m, file=sys.stderr, flush=True))
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0 if summary["result"] == "PASS" else 1
-    if a.cmd in ("load", "check", "search", "speed", "fresh"):
+    if a.cmd in ("load", "check", "search", "speed", "fresh", "limits"):
         from . import engine
         url = json.loads((a.run / "deployment.json").read_text())["engine_url"]
+        if a.cmd == "limits":
+            from . import limits
+            full = limits.measure(a.data, a.run, url, max_text=a.max_text, max_vectors=a.max_vectors, out=a.out,
+                                  log=lambda m: print(m, file=sys.stderr, flush=True))
+            print(json.dumps(full, indent=2, sort_keys=True))
+            return 0
         if a.cmd == "fresh":
             from . import fresh
             full = fresh.measure(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
                                  changes=a.changes, parallel=a.parallel, batch_workers=a.workers, out=a.out,
+                                 body=a.body_text,
                                  log=lambda m: print(m, file=sys.stderr, flush=True))
             print(json.dumps({k: full[k] for k in ("result", "refused", "timeouts", "conditions")}, indent=2,
                              sort_keys=True))
@@ -151,8 +169,8 @@ def main(argv=None) -> int:
                              sort_keys=True))
             return 0 if full["result"] == "PASS" else 1
         if a.cmd == "load":
-            report = engine.load(a.data, a.run, url, a.workers, resume=a.resume,
-                                     log=lambda m: print(m, file=sys.stderr, flush=True))
+            report = engine.load(a.data, a.run, url, a.workers, resume=a.resume, body=a.body_text,
+                                 log=lambda m: print(m, file=sys.stderr, flush=True))
         else:
             full = engine.check(a.data, a.run, url, os.environ.get("OABENCH_USER_PASSWORD", "oabench-user"),
                                 workers=a.workers)
@@ -217,9 +235,10 @@ def main(argv=None) -> int:
         print(f"written to {out}")
         return 0
     if a.cmd == "generate":
-        out = a.out or Path("data") / f"{a.profile}-{a.size}-s{a.seed}"
-        manifest = generate(a.seed, a.size, out, a.profile)
-        print(json.dumps(manifest["counts"], indent=2))
+        out = a.out or Path("data") / f"{a.profile}-{a.size}-s{a.seed}{'-long' if a.long else ''}"
+        manifest = generate(a.seed, a.size, out, a.profile, long_docs=a.long)
+        print(json.dumps({**manifest["counts"], **({"long": manifest["long"]} if "long" in manifest else {})},
+                         indent=2))
         print(f"written to {out}")
         return 0
     if a.cmd == "verify":

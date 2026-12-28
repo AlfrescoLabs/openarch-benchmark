@@ -2,7 +2,11 @@
 
 Paths:
 
-- hxql_title: HXQL full-text (`sys_fulltext`) on the title questions; it covers names, titles and descriptions.
+- hxql_title: HXQL full-text (`sys_fulltext`) on the title questions (names, titles and descriptions; since the
+  loader writes the body text into the ingest property, `sys_fulltext` covers the body too).
+- hxql_body: HXQL full-text on the body questions: the words of the question that also occur in its right document
+  (stop words left out). Full-text search needs every word and returns no score, so the order of the results means
+  little; the measure is whether the right document comes back at all, also when the fact is deep inside a book.
 - vector: vector search (`/api/query/embeddings`) with the stored question vectors, on the body questions.
 - hybrid: vector search plus keywords on the chunk text (`chunkFTS`). Private: not part of the public report.
 
@@ -28,6 +32,33 @@ from .oracle import Oracle, _rows
 TOP = 10
 VECTOR_HITS = 50  # chunks asked for, so that TOP distinct documents remain after grouping
 PRIVATE_PATHS = {"hybrid"}
+STOP_WORDS = frozenset("""a an and are as at be by can did do does for from has have how i in is it its of on or
+that the their there this to was were what when where which who whom whose why will with""".split())
+
+
+def _tokens(text: str) -> list[str]:
+    return "".join(c.lower() if c.isalnum() else " " for c in text).split()
+
+
+def body_queries(data: Path) -> dict[str, str]:
+    """Question id -> HXQL words: the words of the question that occur in the latest version of its first right
+    document, in question order, once each, without stop words."""
+    questions = list(_rows(Path(data) / "golden/questions.jsonl"))
+    need = {q["expected_doc_ids"][0] for q in questions}
+    words = {}
+    for d in _rows(Path(data) / "tree/documents.jsonl"):
+        if d["id"] in need:
+            words[d["id"]] = set(_tokens(d["versions"][-1]["text"]))
+    out = {}
+    for q in questions:
+        have = words.get(q["expected_doc_ids"][0], set())
+        picked = []
+        for w in _tokens(q["question"]):
+            if w in have and w not in STOP_WORDS and w not in picked:
+                picked.append(w)
+        if picked:
+            out[q["id"]] = " ".join(picked)
+    return out
 
 
 def percentiles(values: list[float]) -> dict:
@@ -53,17 +84,22 @@ class Searcher:
         out = client.call("POST", "/api/query", {"query": hx, "limit": TOP})
         return [self.by_node.get(d["sys_id"]) for d in out["documents"]]
 
-    def vector(self, client: Client, vector: list[float], keywords: str | None = None) -> list[str]:
+    def vector(self, client: Client, vector: list[float], keywords: str | None = None,
+               window: list | None = None) -> list[str]:
         body = {"vector": vector, "embeddingType": self.typ, "limit": self.vector_hits,
                 "query": f"SELECT * FROM SysContent WHERE sys_path STARTSWITH '{self.root}/'"}
         if keywords:
             body["chunkFTS"] = keywords
         out = client.call("POST", "/api/query/embeddings", body)
         docs: list[str] = []
+        per_doc: dict = {}
         for e in out["embeddings"]:
             d = self.by_node.get(e["sysembed_docId"])
+            per_doc[d] = per_doc.get(d, 0) + 1
             if d not in docs:
                 docs.append(d)
+        if window is not None:  # how the chunk window spreads over documents
+            window.append((len(out["embeddings"]), len(docs), max(per_doc.values(), default=0)))
         return docs[:TOP]
 
 
@@ -97,9 +133,12 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
     tasks = []
     for q in _rows(data / "golden/title_questions.jsonl"):
         tasks.append(("hxql_title", q, q["query"]))
+    body = body_queries(data)
     for q in _rows(data / "golden/questions.jsonl"):
         tasks.append(("vector", q, q["question"]))
         tasks.append(("hybrid", q, q["question"]))
+        if q["id"] in body:
+            tasks.append(("hxql_body", q, body[q["id"]]))
     calls = []
     for path, q, text in tasks:
         for user, pw in [admin] + [(u, user_password) for u in q["users_with_access"] + q["users_without_access"]]:
@@ -109,17 +148,21 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
         path, q, text, user, pw = c
         client = Client(base, user, pw, retry_refused=False)
         t = time.monotonic()
+        window: list = []
         try:
-            if path == "hxql_title":
+            if path in ("hxql_title", "hxql_body"):
                 docs = searcher.hxql_title(client, text)
             else:
-                docs = searcher.vector(client, qvec[q["id"]], text if path == "hybrid" else None)
+                docs = searcher.vector(client, qvec[q["id"]], text if path == "hybrid" else None, window)
         except EngineError as e:
             if e.status not in REFUSED:
                 raise
             docs = None  # refused: counted, and left out of quality and latency
+        if window:
+            windows.append((path, window[0]))
         return path, q["id"], user, docs, (time.monotonic() - t) * 1000
 
+    windows: list = []
     started = time.monotonic()
     with ThreadPoolExecutor(workers) as pool:
         results = list(pool.map(run_one, calls))
@@ -135,6 +178,7 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
         rows = [r for r in results if r[0] == path]
         leaks = misses = reader_checks = outside = 0
         ranks = []
+        by_group: dict[tuple[str, str], list] = {}
         for _, qid, user, docs, _ in rows:
             if user == ADMIN_USER:
                 continue
@@ -148,7 +192,12 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
                                             "acl_kind": acl_kind[d]})
             readable = [d for d in q["expected_doc_ids"] if oracle.may_read(user, d)]
             if readable:
-                ranks.append(next((i + 1 for i, d in enumerate(docs) if d in readable), None))
+                rank = next((i + 1 for i, d in enumerate(docs) if d in readable), None)
+                ranks.append(rank)
+                # Questions about large documents carry their size tier and fact depth; the others are "short".
+                by_group.setdefault(("size_tier", q.get("size_tier", "short")), []).append(rank)
+                if "depth" in q:
+                    by_group.setdefault(("depth", q["depth"]), []).append(rank)
                 for d in readable:
                     if d in admin_docs.get((path, qid), []):
                         reader_checks += 1
@@ -172,6 +221,20 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
                                            None) for p, qid, u, docs, _ in rows if u == ADMIN_USER], TOP),
             "latency": percentiles([ms for *_, ms in rows]),
         }
+        if any(k == "depth" for k, _ in by_group):
+            for key in ("size_tier", "depth"):
+                report["paths"][path][f"quality_readers_by_{key}"] = {
+                    v: ranking(r, TOP) for (k, v), r in sorted(by_group.items()) if k == key}
+        if w := [x for p, x in windows if p == path]:
+            distinct = sorted(x[1] for x in w)
+            report["paths"][path]["window"] = {
+                "searches": len(w), "chunks_asked": vector_hits,
+                "distinct_documents_p10": distinct[len(distinct) // 10],
+                "distinct_documents_p50": distinct[len(distinct) // 2],
+                # fewer than TOP documents came back: some chunks of the window went to the same documents
+                "under_top_share": round(sum(1 for x in distinct if x < TOP) / len(w), 4),
+                "most_chunks_one_document_max": max(x[2] for x in w),
+            }
     manifest = json.loads((data / "manifest.json").read_text())
     report["corpus"] = {k: manifest[k] for k in ("profile", "size", "seed", "generator_version", "source")
                         if k in manifest}
