@@ -24,6 +24,13 @@ shows in the raw rows. When a vector change is not found in time, the probe read
 vector that is indexed but not returned is counted as `indexed_not_found` (a recall miss of the approximate search),
 not as a failure.
 
+Large documents: when the corpus has size tiers (`generate --long`), a third condition, `large`, runs first. For
+LARGE_SAMPLES documents of each tier it writes a copy (same text and stored vectors) as a new document, then
+replaces its vectors with those of another document of the same tier (a new version), and deletes it. It reports per
+tier the write time, the time until the vector index holds every vector, the time until vector search finds the last
+chunk, the same for the new version (and until the old vectors are gone), and the growth of the vector and document
+indices for the one document, per million characters (approximate: refreshes and merges move the sizes).
+
 Probe and batch documents live in their own folder /oabench-fresh-<time>, which one test user may read; that user
 runs every search. The corpus folder is not touched. The folder is deleted at the end.
 """
@@ -49,6 +56,7 @@ TIMEOUT_S = 600.0  # a change not visible after this fails the run
 WARMUP_S = 30.0  # the background batch runs this long before the first probe
 NOISE = 0.1  # probe vector = chunk vector + noise of this relative size (cosine to the chunk about 0.995)
 BATCH_LIMIT = 20_000  # most documents the background batch writes
+LARGE_SAMPLES = 3  # documents per size tier in the large condition
 
 
 def word(rng: random.Random) -> str:
@@ -272,6 +280,110 @@ class Batch:
                 "per_s": round(self.written / max(self.elapsed, 0.1), 1)}
 
 
+STORE_STATS_WAIT_S = 11.0  # OpenSearch caches store sizes for index.store.stats_refresh_interval (10 s)
+
+
+def _store_bytes() -> dict[str, int]:
+    _opensearch(OPENSEARCH, "/nuxeo,nuxeo_embeddings/_refresh", {})
+    time.sleep(STORE_STATS_WAIT_S)
+    out = _opensearch(OPENSEARCH, "/nuxeo,nuxeo_embeddings/_stats/store")["indices"]
+    return {"vectors": out["nuxeo_embeddings"]["primaries"]["store"]["size_in_bytes"],
+            "documents": out["nuxeo"]["primaries"]["store"]["size_in_bytes"]}
+
+
+def _vector_count(node: str) -> int:
+    return _opensearch(OPENSEARCH, "/nuxeo_embeddings/_count", {"query": {"term": {"sysembed_docId": node}}})["count"]
+
+
+def _until(check, t0: float, timeout_s: float = TIMEOUT_S) -> float | None:
+    while time.monotonic() - t0 < timeout_s:
+        if check():
+            return round(time.monotonic() - t0, 2)
+        time.sleep(0.25)
+    return None
+
+
+def measure_large(p: Probe, folder: str, data: Path, vectors: Vectors, rng: random.Random, log=print) -> dict:
+    """Time to searchable and index growth for whole large documents, per size tier (see the module docstring)."""
+    by_version = vectors.by_version()
+    tiers: dict[str, list[dict]] = {}
+    for d in _rows(Path(data) / "tree/documents.jsonl"):
+        if "size_tier" in d:
+            tiers.setdefault(d["size_tier"], []).append(d)
+    out = {}
+    for tier in sorted(tiers):
+        docs = sorted(tiers[tier], key=lambda d: d["id"])[:LARGE_SAMPLES + 1]
+        if len(docs) < 2:
+            continue
+        rows = []
+        for i, d in enumerate(docs[:LARGE_SAMPLES]):
+            nxt = docs[(i + 1) % len(docs)]
+            log(f"fresh: large {tier} {i + 1}/{min(LARGE_SAMPLES, len(docs))}")
+            rows.append(_large_one(p, folder, d, nxt, by_version, vectors, rng, f"{tier}-{i}"))
+        out[tier] = _large_summary(rows)
+    return out
+
+
+def _chunk_rows(d: dict, by_version: dict, vectors: Vectors, tag: str) -> list[dict]:
+    v = d["versions"][0]
+    rows = []
+    for j in by_version[(d["id"], v["label"])]:
+        r = vectors.rows[j]
+        rows.append({"id": f"large-{tag}/{r['chunk']}", "vector": vectors.vector(j), "text": v["text"][r["start"]:r["end"]],
+                     "location": json.dumps({"start": r["start"], "end": r["end"]})})
+    return rows
+
+
+def _large_one(p: Probe, folder: str, d: dict, nxt: dict, by_version: dict, vectors: Vectors, rng, tag: str) -> dict:
+    w = p.writer
+    text = d["versions"][0]["text"]
+    first = _chunk_rows(d, by_version, vectors, tag + "-a")
+    second = _chunk_rows(nxt, by_version, vectors, tag + "-b")
+    before = _store_bytes()
+    row: dict = {"doc": d["id"], "chars": len(text), "vectors": len(first)}
+    t = time.monotonic()
+    blob = w.upload(f"{tag}.txt", "text/plain", text.encode("ascii"))
+    token = word(rng)
+    node = w.create(folder, {"sys_primaryType": "SysFile", "sys_name": f"large-{tag}.txt", "sys_title": f"large {token}",
+                             "sysfile_blob": {"uploadId": blob}, **p.fields(text), "sys_mixinTypes": p.mixins})["sys_id"]
+    emb = w.upload("embeddings.parquet", "application/x-parquet", parquet(p.typ, first))
+    child = w.create(node, {"sys_primaryType": "SysEmbeddings", "sys_name": f"_e_{p.typ}", "sys_title": "Embeddings",
+                            "sysemb_embeddings": {"uploadId": emb}})["sys_id"]
+    t0 = time.monotonic()
+    row["new"] = {"write_s": round(t0 - t, 2),
+                  "indexed_s": _until(lambda: _vector_count(node) >= len(first), t0),
+                  "searchable_s": _until(lambda: p.vector_has(first[-1]["vector"], node) is True, t0),
+                  "hxql_title_s": _until(lambda: p.hxql_has(token, node) is True, t0)}
+    after = _store_bytes()
+    million = max(len(text), 1) / 1e6
+    row["index_bytes_per_million_chars"] = {k: round((after[k] - before[k]) / million) for k in after}
+    t = time.monotonic()
+    emb = w.upload("embeddings.parquet", "application/x-parquet", parquet(p.typ, second))
+    w.update(child, {"sysemb_embeddings": {"uploadId": emb}})
+    t0 = time.monotonic()
+    row["version"] = {"write_s": round(t0 - t, 2),
+                      "indexed_s": _until(lambda: _vector_count(node) == len(second), t0),
+                      "searchable_s": _until(lambda: p.vector_has(second[-1]["vector"], node) is True, t0),
+                      "old_gone_s": _until(lambda: p.vector_has(first[0]["vector"], node) is False, t0)}
+    w.call("DELETE", f"/api/documents/{node}")
+    return row
+
+
+def _large_summary(rows: list[dict]) -> dict:
+    def med(xs):
+        xs = sorted(x for x in xs if x is not None)
+        return xs[len(xs) // 2] if xs else None
+    out = {"documents": len(rows), "chars_p50": med([r["chars"] for r in rows]),
+           "vectors_p50": med([r["vectors"] for r in rows]), "rows": rows}
+    for change in ("new", "version"):
+        keys = rows[0][change].keys()
+        out[change] = {f"{k}_p50": med([r[change][k] for r in rows]) for k in keys}
+        out[change]["timeouts"] = sum(1 for r in rows for k in keys if r[change][k] is None)
+    out["index_bytes_per_million_chars_p50"] = {
+        k: med([r["index_bytes_per_million_chars"][k] for r in rows]) for k in rows[0]["index_bytes_per_million_chars"]}
+    return out
+
+
 def summarize(results: list[dict]) -> dict:
     names = sorted({n for r in results for n in r["delays"]})
     delays = {}
@@ -322,6 +434,8 @@ def measure(data: Path, run: Path, base: str, user_password: str, changes: int =
                                  range(changes)))
 
     try:
+        if any("size_tier" in d for d in _rows(data / "tree/documents.jsonl")):
+            report["large"] = measure_large(probe, folder("large"), data, vectors, rng, log)
         log(f"fresh: idle, {changes} probes")
         idle = probes("idle", 0)
         report["conditions"]["idle"] = {**summarize(idle), "rows": idle}
@@ -346,6 +460,8 @@ def measure(data: Path, run: Path, base: str, user_password: str, changes: int =
     report["indexed_not_found"] = missed
     # A change that is not searchable in time fails the run. An indexed vector that the approximate search does not
     # return is a recall miss: it is counted, and the search measure reports recall.
-    report["result"] = "FAIL" if timeouts - missed or probe.refused else "PASS"
+    large_timeouts = sum(t[c]["timeouts"] for t in report.get("large", {}).values() for c in ("new", "version"))
+    report["large_timeouts"] = large_timeouts
+    report["result"] = "FAIL" if timeouts - missed or probe.refused or large_timeouts else "PASS"
     (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
