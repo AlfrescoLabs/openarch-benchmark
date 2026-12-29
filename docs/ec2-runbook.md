@@ -38,7 +38,7 @@ Region `eu-west-1`, Ubuntu 24.04 (the current Canonical image, resolved at `up` 
 ```bash
 git clone https://github.com/AlfrescoLabs/openarch-benchmark.git
 cd openarch-benchmark
-git checkout v0.2.1
+git checkout v0.3.0
 ```
 
 `ec2 run` copies the current commit to the machines and refuses a working tree with changes, so the report always
@@ -88,13 +88,14 @@ uv run oabench ec2 status --env results/ec2-a --run-name 1m-tuned
 ```
 
 Each run copies the code and the corpus, starts a fresh deployment on the benchmark machine and then runs load,
-check, search and speed on the load machine in the background. Your computer can sleep or go offline meanwhile. A
-second run waits for the first to end and removes its deployment first.
+check, search, speed and time to searchable on the load machine in the background. Your computer can sleep or go
+offline meanwhile. A second run waits for the first to end and removes its deployment first.
 
 Expected time at 1 million documents, from the laptop run: the corpus copy depends on your upload speed (7.7 GB),
-the load about 7 hours, check a few minutes, search about 2 hours, speed a few minutes. Plan about 10 hours per run,
-so two runs fit in the 24 hour limit only just: set `HOURS=30` in `deploy/ec2.env` before `up` for both.
-At 10 thousand documents a run takes about 30 minutes.
+the load about 7 hours, check a few minutes, search about 2 hours, speed a few minutes. Time to searchable is not
+timed yet at this size; its background batch writes at most 20 thousand documents, so plan up to one hour. Plan
+about 11 hours per run, so set `HOURS=30` in `deploy/ec2.env` before `up` for two runs. At 10 thousand documents a
+run takes about 30 minutes.
 
 A stopped load resumes by itself, up to three times.
 

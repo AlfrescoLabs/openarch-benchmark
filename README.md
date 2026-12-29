@@ -7,7 +7,7 @@ A benchmark for [Hyland OpenArch](https://github.com/hyland/OpenArch) that anyon
 
 ## Status
 
-Version 0.2. The generator, the embeddings step, the reference deployment, the loader (it can resume a stopped load) and the measures work, and one command runs them all on one machine. The results below go up to 1 million documents. The EC2 environment as code (separate benchmark and load machines, time limit, cost estimate) is written but has not run on AWS yet, so the reference numbers on fresh EC2 machines are still to come. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
+Version 0.3. The generator, the embeddings step, the reference deployment, the loader (it can resume a stopped load) and the measures work, and one command runs them all on one machine. The results below go up to 1 million documents. The EC2 environment as code (separate benchmark and load machines, time limit, cost estimate) is written but has not run on AWS yet, so the reference numbers on fresh EC2 machines are still to come. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
 
 ## What it measures
 
