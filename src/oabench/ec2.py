@@ -259,6 +259,7 @@ done
 step check uv run oabench check data/{data_name} --run {r}
 step search uv run oabench search data/{data_name} --run {r}
 step speed uv run oabench speed data/{data_name} --run {r}
+step fresh uv run oabench fresh data/{data_name} --run {r} --workers {workers}
 touch {r}/.done
 say "end run"
 """
@@ -303,7 +304,9 @@ def run(env_dir: Path, data: Path, settings: str, run_name: str, workers: int = 
     script = env_dir / "run.sh"
     script.write_text(run_script(data.name, run_name, bench_ip, workers))
     rsync(env_dir, str(script), _remote(env_dir, "load", f"{REPO_DIR}/run.sh"))
-    ssh(env_dir, "load", f"cd {REPO_DIR} && nohup sh run.sh > /dev/null 2>&1 < /dev/null &")
+    # Only nohup goes to the background: with `cd && nohup ... &` the whole list runs in a background subshell that
+    # keeps the SSH output open, so ssh would wait until the run ends.
+    ssh(env_dir, "load", f"cd {REPO_DIR} && {{ nohup sh run.sh > /dev/null 2>&1 < /dev/null & }}")
     state.setdefault("runs", {})[run_name] = {"commit": commit, "settings": settings, "data": data.name,
                                               "workers": workers, "started_at": time.time()}
     _save(env_dir, state)

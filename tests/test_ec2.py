@@ -77,5 +77,6 @@ def test_run_script_resumes_and_runs_every_measure():
     s = ec2.run_script("engine-1m-s42", "r1", "10.0.0.5", 16)
     assert "OABENCH_OPENSEARCH=http://10.0.0.5:9200" in s and "DOCKER_HOST=ssh://ubuntu@10.0.0.5" in s
     assert "--resume" in s
-    for step in ("check", "search", "speed"):
+    for step in ("check", "search", "speed", "fresh"):
         assert f"step {step} uv run oabench {step}" in s
+    assert s.index("step speed") < s.index("step fresh") < s.index(".done")
