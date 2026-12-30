@@ -107,10 +107,13 @@ uv run oabench ec2 down --env results/ec2-a
 uv run oabench ec2 leftovers
 ```
 
-`collect` copies each run folder from both machines and the container logs to `results/ec2-a/runs/<run>/`, and adds
-the cost of the time used so far to `ec2.json`. `down` collects once more, terminates the machines, deletes the
-security group and the key pair, and writes the cost of the whole environment. `leftovers` lists anything with the
-tag that still exists in the region; it should be empty.
+`collect` copies each run folder from both machines and the last 3000 lines of each container log to
+`results/ec2-a/runs/<run>/`, and adds the cost of the time used so far to `ec2.json`. When a step of the run failed,
+it also copies the full container logs, gzipped, to `logs/` in the run folder (`--full-logs` does it always).
+Results and logs on the machines are gone after the time limit, so collect before it, for example once an hour
+during a long run. `down` collects once more with the full logs while the machines run, then terminates them,
+deletes the security group and the key pair, and writes the cost of the whole environment. `leftovers` lists
+anything with the tag that still exists in the region; it should be empty.
 
 In each run folder: `load.json` (rates and timings), `check.json` (reads against the oracle), `search.json` (leaks,
 misses, quality, latency), `speed.json` (throughput, latency and resources per level), and `deployment.json` (every
@@ -120,6 +123,8 @@ request.
 ## If something goes wrong
 
 - The machines terminate themselves at the time limit, whatever happens on your computer. Run `oabench ec2
-  leftovers` to see if a security group or key pair is left, and `oabench ec2 down` to remove it.
+  leftovers` to see if a security group or key pair is left, and `oabench ec2 down` to remove it (with the
+  machines gone, it skips the copy and only deletes).
 - `--dry-run` on any `ec2` command prints the AWS commands and changes nothing.
-- The engine and OpenSearch logs are in `container-logs.txt` after `collect`.
+- The engine and OpenSearch logs are in `container-logs.txt` (last lines) and `logs/` (full, after a failed
+  step) after `collect`. `search.json` lists when and with which HTTP status the engine refused (`refusals`).

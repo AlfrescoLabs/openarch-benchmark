@@ -327,18 +327,33 @@ def cost(state: dict, prices: dict, until: float | None = None) -> dict:
             "usd_per_hour": per_hour}
 
 
-def collect(env_dir: Path, aws: Aws | None = None) -> dict:
+FULL_LOGS = "oabench-logs"  # folder on the benchmark machine for the full, gzipped container logs
+
+
+def collect(env_dir: Path, aws: Aws | None = None, full_logs: bool = False) -> dict:
+    """Copy each run folder of both machines and the container logs back. The containers on the benchmark machine
+    belong to the last run, so only that run gets their logs: the last 3000 lines of each container always, and the
+    full logs (gzipped, in `logs/`) when `full_logs` is set or a step of the run failed."""
     env_dir = Path(env_dir)
     state = _env(env_dir)
-    for run_name in state.get("runs", {}):
+    runs = list(state.get("runs", {}))
+    for run_name in runs:
         dst = env_dir / "runs" / run_name
         dst.mkdir(parents=True, exist_ok=True)
         rsync(env_dir, _remote(env_dir, "load", f"{REPO_DIR}/results/{run_name}/"), f"{dst}/load-machine/")
         rsync(env_dir, _remote(env_dir, "load", f"{REPO_DIR}/results/{run_name}.log"), str(dst / "run.log"))
         rsync(env_dir, _remote(env_dir, "bench", f"{REPO_DIR}/results/{run_name}/"), f"{dst}/bench-machine/")
+        if run_name != runs[-1]:
+            continue
         logs = ssh(env_dir, "bench", "for c in $(docker ps -a --format '{{.Names}}' | grep oabench); do "
                                      "echo \"== $c\"; docker logs --tail 3000 $c 2>&1; done", check=False)
         (dst / "container-logs.txt").write_text(logs.stdout)
+        run_log = dst / "run.log"
+        if full_logs or (run_log.exists() and " FAIL" in run_log.read_text()):
+            ssh(env_dir, "bench", f"mkdir -p {FULL_LOGS} && for c in $(docker ps -a --format '{{{{.Names}}}}' | "
+                                  f"grep oabench); do docker logs --timestamps $c 2>&1 | gzip > {FULL_LOGS}/$c.log.gz; "
+                                  "done")
+            rsync(env_dir, _remote(env_dir, "bench", f"{FULL_LOGS}/"), f"{dst}/logs/")
     if aws:
         state["cost_so_far"] = cost(state, plan(aws, state["config"]))
         _save(env_dir, state)
@@ -346,14 +361,19 @@ def collect(env_dir: Path, aws: Aws | None = None) -> dict:
 
 
 def down(aws: Aws, env_dir: Path, collect_first: bool = True) -> dict:
+    """Collect (with the full logs) while the machines run, then terminate them and delete what `up` created. When
+    the machines are already gone (for example after the time limit), there is nothing to collect: only the
+    deletes run. A failed collect from running machines stops here, before anything is terminated."""
     env_dir = Path(env_dir)
     state = _env(env_dir)
-    if collect_first and state.get("runs") and not aws.dry_run:
-        collect(env_dir)
     name = state["name"]
     found = aws("ec2", "describe-instances", "--filters", f"Name=tag:{TAG},Values={name}",
                 "Name=instance-state-name,Values=pending,running,stopping,stopped")
     ids = [i["InstanceId"] for r in found.get("Reservations", []) for i in r["Instances"]]
+    running = [i for r in found.get("Reservations", []) for i in r["Instances"]
+               if i.get("State", {}).get("Name") == "running"]
+    if running and collect_first and state.get("runs") and not aws.dry_run:
+        collect(env_dir, full_logs=True)
     if ids:
         aws("ec2", "terminate-instances", "--instance-ids", *ids)
         aws("ec2", "wait", "instance-terminated", "--instance-ids", *ids)

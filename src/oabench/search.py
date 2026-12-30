@@ -158,11 +158,15 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
             if e.status not in REFUSED:
                 raise
             docs = None  # refused: counted, and left out of quality and latency
+            refusals.append({"path": path, "question": q["id"], "user": user, "status": e.status,
+                             "at": time.time(), "message": str(e)[:300]})
         if window:
             windows.append((path, window[0]))
         return path, q["id"], user, docs, (time.monotonic() - t) * 1000
 
     windows: list = []
+    refusals: list = []
+    started_at = time.time()
     started = time.monotonic()
     with ThreadPoolExecutor(workers) as pool:
         results = list(pool.map(run_one, calls))
@@ -242,6 +246,32 @@ def measure(data: Path, run: Path, base: str, user_password: str, workers: int =
     report["embedding"] = {k: meta.get(k) for k in ("model", "model_digest", "dim", "chunk_rule")}
     report["auth_overhead"] = auth_overhead(base, admin)
     report["refused"] = sum(refused.values())
+    report["started_at"] = _utc(started_at)
+    report["refusals"] = refusal_summary(refusals, started_at)
     report["result"] = "FAIL" if report["leaks"] or report["refused"] else "PASS"
     (run / out).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
+
+
+def _utc(t: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def refusal_summary(refusals: list[dict], started_at: float, samples: int = 20) -> dict:
+    """When and how the engine refused: counts per HTTP status and path, per minute from the start (to match the
+    engine logs), the first and last refusal, and the first refusals in full."""
+    if not refusals:
+        return {"count": 0}
+    rs = sorted(refusals, key=lambda r: r["at"])
+
+    def count(key: str) -> dict:
+        return {str(k): sum(1 for r in rs if r[key] == k) for k in sorted({r[key] for r in rs})}
+
+    per_minute: dict[str, int] = {}
+    for r in rs:
+        m = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(r["at"]))
+        per_minute[m] = per_minute.get(m, 0) + 1
+    return {"count": len(rs), "by_status": count("status"), "by_path": count("path"),
+            "first_at": _utc(rs[0]["at"]), "last_at": _utc(rs[-1]["at"]),
+            "first_after_s": round(rs[0]["at"] - started_at, 1), "per_minute": per_minute,
+            "samples": [{**r, "at": _utc(r["at"])} for r in rs[:samples]]}

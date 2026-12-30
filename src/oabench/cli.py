@@ -95,7 +95,7 @@ def main(argv=None) -> int:
                        ("up", "create the two machines (needs --yes after reading the plan)"),
                        ("run", "copy code and corpus, deploy on the benchmark machine, start the measures"),
                        ("status", "last lines of a run's log"), ("collect", "copy results and logs back"),
-                       ("down", "collect, then terminate the machines and delete what up created"),
+                       ("down", "collect with full logs if the machines run, then terminate them and delete what up created"),
                        ("leftovers", "every resource with the oabench tag in the region")):
         c = xsub.add_parser(name, help=text)
         c.add_argument("--dry-run", action="store_true", help="print the AWS commands, change nothing")
@@ -106,6 +106,9 @@ def main(argv=None) -> int:
             c.add_argument("--yes", action="store_true", help="create the machines after printing the plan")
         if name in ("run", "status"):
             c.add_argument("--run-name", required=True, help="run folder name on the machines")
+        if name == "collect":
+            c.add_argument("--full-logs", action="store_true",
+                           help="also copy the full container logs (always done when a step failed)")
         if name == "run":
             c.add_argument("data", type=Path)
             c.add_argument("--settings", default="defaults")
@@ -200,7 +203,7 @@ def main(argv=None) -> int:
         elif a.action == "status":
             print(ec2.status(a.env, a.run_name))
         elif a.action == "collect":
-            print(json.dumps(ec2.collect(a.env, aws).get("cost_so_far"), indent=2))
+            print(json.dumps(ec2.collect(a.env, aws, full_logs=a.full_logs).get("cost_so_far"), indent=2))
         elif a.action == "down":
             print(json.dumps(ec2.down(aws, a.env)["cost"], indent=2))
         else:

@@ -80,3 +80,78 @@ def test_run_script_resumes_and_runs_every_measure():
     for step in ("check", "search", "speed", "fresh"):
         assert f"step {step} uv run oabench {step}" in s
     assert s.index("step speed") < s.index("step fresh") < s.index(".done")
+
+
+class LiveAws(ec2.Aws):
+    """Answers like dry_run, but `down` and `collect` see a live runner."""
+
+    def __call__(self, *args):
+        self.calls.append(["aws", *args])
+        return self.fake.get(" ".join(args[:2]), {})
+
+
+def env_with_run(tmp_path, run_log):
+    env = tmp_path / "env"
+    env.mkdir()
+    state = {"name": "t1", "config": ec2.config(), "created_at": 0, "security_group": "sg-1", "key_name": "oabench-t1",
+             "instances": {"bench": {"id": "i-1", "public_ip": "1.2.3.4"}, "load": {"id": "i-2", "public_ip": "1.2.3.5"}},
+             "runs": {"r0": {}, "r1": {}}}
+    (env / "ec2.json").write_text(json.dumps(state))
+    copies, commands = [], []
+
+    def fake_rsync(env_dir, src, dst, *extra):
+        copies.append((src, dst))
+        if dst.endswith("run.log"):
+            ec2.Path(dst).write_text(run_log)
+
+    def fake_ssh(env_dir, role, command, check=True):
+        commands.append((role, command))
+        return type("R", (), {"stdout": "== oabench-openarch-1\nline\n"})()
+    return env, copies, commands, fake_rsync, fake_ssh
+
+
+def test_collect_copies_full_logs_of_the_last_run_after_a_failed_step(tmp_path, monkeypatch):
+    env, copies, commands, fake_rsync, fake_ssh = env_with_run(tmp_path, "start run\nend search FAIL\nend run\n")
+    monkeypatch.setattr(ec2, "rsync", fake_rsync)
+    monkeypatch.setattr(ec2, "ssh", fake_ssh)
+    ec2.collect(env)
+    assert (env / "runs" / "r1" / "container-logs.txt").exists()
+    assert not (env / "runs" / "r0" / "container-logs.txt").exists()  # its containers are gone
+    assert any("docker logs --timestamps" in c and "gzip" in c for _, c in commands)
+    assert any(dst.endswith("r1/logs/") for _, dst in copies)
+
+
+def test_collect_keeps_to_the_tail_when_every_step_passed(tmp_path, monkeypatch):
+    env, copies, commands, fake_rsync, fake_ssh = env_with_run(tmp_path, "start run\nend search ok\nend run\n")
+    monkeypatch.setattr(ec2, "rsync", fake_rsync)
+    monkeypatch.setattr(ec2, "ssh", fake_ssh)
+    ec2.collect(env)
+    assert not any("gzip" in c for _, c in commands)
+    ec2.collect(env, full_logs=True)
+    assert any("gzip" in c for _, c in commands)
+
+
+def test_down_collects_from_running_machines_first(tmp_path, monkeypatch):
+    env, *_ = env_with_run(tmp_path, "")
+    monkeypatch.setattr(ec2, "_price", lambda aws, f: 1.0)
+    seen = []
+    monkeypatch.setattr(ec2, "collect", lambda env_dir, aws=None, full_logs=False: seen.append(full_logs))
+    aws = LiveAws("eu-west-1", fake={"ec2 describe-instances": {"Reservations": [{"Instances": [
+        {"InstanceId": "i-1", "State": {"Name": "running"}}]}]}})
+    ec2.down(aws, env)
+    assert seen == [True]
+    assert "terminate-instances" in [c[2] for c in aws.calls]
+
+
+def test_down_after_the_time_limit_skips_collect_and_still_deletes(tmp_path, monkeypatch):
+    env, *_ = env_with_run(tmp_path, "")
+    monkeypatch.setattr(ec2, "_price", lambda aws, f: 1.0)
+
+    def no_collect(*a, **k):
+        raise AssertionError("the machines are gone: nothing to collect")
+    monkeypatch.setattr(ec2, "collect", no_collect)
+    aws = LiveAws("eu-west-1", fake={"ec2 describe-instances": {"Reservations": []}})
+    ec2.down(aws, env)
+    names = [c[2] for c in aws.calls]
+    assert "terminate-instances" not in names
+    assert "delete-security-group" in names and "delete-key-pair" in names
