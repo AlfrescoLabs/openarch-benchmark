@@ -1,0 +1,304 @@
+{
+  "auth_overhead": {
+    "auth_ms": 67.0,
+    "authenticated_ms": 68.8,
+    "public_ms": 1.8
+  },
+  "calls": 36726,
+  "corpus": {
+    "generator_version": "0.2.0",
+    "profile": "engine",
+    "seed": 42,
+    "size": "1m"
+  },
+  "elapsed_s": 2594.8,
+  "embedding": {
+    "chunk_rule": "paragraphs-1000-v1",
+    "dim": 1024,
+    "model": "ai/mxbai-embed-large",
+    "model_digest": "sha256:e5e025b145ac69b5402b63632a348d0193144fba366c86175658505f55bd56bd"
+  },
+  "leaks": [],
+  "misses": [],
+  "paths": {
+    "hxql_body": {
+      "latency": {
+        "n": 11369,
+        "p50_ms": 72.3,
+        "p95_ms": 80.6,
+        "p99_ms": 85.1
+      },
+      "leaks": 0,
+      "misses": 0,
+      "per_acl_kind": {
+        "allow_user": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "inherited": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "restricted": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "user_list": {
+          "leaks": 0,
+          "misses": 0
+        }
+      },
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.0,
+        "hit@10": 0.0,
+        "hit@5": 0.0,
+        "mrr": 0.0,
+        "ndcg": 0.0,
+        "searches": 1624
+      },
+      "quality_readers": {
+        "hit@1": 0.0,
+        "hit@10": 0.0,
+        "hit@5": 0.0,
+        "mrr": 0.0,
+        "ndcg": 0.0,
+        "searches": 4872
+      },
+      "reader_checks": 0,
+      "refused": 2631,
+      "results_outside_corpus": 0,
+      "searches": 11369
+    },
+    "hxql_title": {
+      "latency": {
+        "n": 13994,
+        "p50_ms": 76.4,
+        "p95_ms": 82.7,
+        "p99_ms": 86.2
+      },
+      "leaks": 0,
+      "misses": 0,
+      "per_acl_kind": {
+        "allow_user": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "inherited": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "restricted": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "user_list": {
+          "leaks": 0,
+          "misses": 0
+        }
+      },
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.8845,
+        "hit@10": 0.995,
+        "hit@5": 0.982,
+        "mrr": 0.9241,
+        "ndcg": 0.9416,
+        "searches": 2000
+      },
+      "quality_readers": {
+        "hit@1": 0.8848,
+        "hit@10": 0.996,
+        "hit@5": 0.9802,
+        "mrr": 0.9238,
+        "ndcg": 0.9415,
+        "searches": 6000
+      },
+      "reader_checks": 16163,
+      "refused": 0,
+      "results_outside_corpus": 0,
+      "searches": 13994
+    },
+    "vector": {
+      "latency": {
+        "n": 11363,
+        "p50_ms": 250.9,
+        "p95_ms": 375.4,
+        "p99_ms": 1595.5
+      },
+      "leaks": 0,
+      "misses": 0,
+      "per_acl_kind": {
+        "allow_user": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "inherited": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "restricted": {
+          "leaks": 0,
+          "misses": 0
+        },
+        "user_list": {
+          "leaks": 0,
+          "misses": 0
+        }
+      },
+      "private": false,
+      "quality_admin": {
+        "hit@1": 0.1938,
+        "hit@10": 0.5243,
+        "hit@5": 0.4135,
+        "mrr": 0.2875,
+        "ndcg": 0.3435,
+        "searches": 1625
+      },
+      "quality_readers": {
+        "hit@1": 0.4216,
+        "hit@10": 0.8376,
+        "hit@5": 0.738,
+        "mrr": 0.5556,
+        "ndcg": 0.6235,
+        "searches": 4870
+      },
+      "reader_checks": 2553,
+      "refused": 2637,
+      "results_outside_corpus": 0,
+      "searches": 11363,
+      "window": {
+        "chunks_asked": 50,
+        "distinct_documents_p10": 46,
+        "distinct_documents_p50": 49,
+        "most_chunks_one_document_max": 2,
+        "searches": 11363,
+        "under_top_share": 0.0
+      }
+    }
+  },
+  "refusals": {
+    "by_path": {
+      "hxql_body": 2631,
+      "vector": 2637
+    },
+    "by_status": {
+      "503": 5268
+    },
+    "count": 5268,
+    "first_after_s": 314.6,
+    "first_at": "2026-12-30T20:57:39Z",
+    "last_at": "2026-12-30T21:03:22Z",
+    "samples": [
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query/embeddings: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "vector",
+        "question": "q00001",
+        "status": 503,
+        "user": "dana.zeller2"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query/embeddings: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "vector",
+        "question": "q00001",
+        "status": 503,
+        "user": "nico.dorn"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query/embeddings: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "vector",
+        "question": "q00001",
+        "status": 503,
+        "user": "boris.strand"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query/embeddings: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "vector",
+        "question": "q00001",
+        "status": 503,
+        "user": "emil.duval2"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query/embeddings: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "vector",
+        "question": "q00001",
+        "status": 503,
+        "user": "kira.haas"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "admin"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "boris.strand"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "nico.dorn"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "dana.zeller2"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "hana.costa"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "emil.duval2"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "hxql_body",
+        "question": "q00001",
+        "status": 503,
+        "user": "kira.haas"
+      },
+      {
+        "at": "2026-12-30T20:57:39Z",
+        "message": "POST /api/query/embeddings: HTTP 503 b'{\"entity-type\":\"exception\",\"status\":503,\"message\":\"OpenSearch is unavailable (circuit breaker open)\"}'",
+        "path": "vector",
+        "question": "q00002",
+        "status": 503,
+        "user": "admin"
+      }
+    ]
+  },
+  "refused": 5268,
+  "result": "FAIL",
+  "started_at": "2026-12-30T20:52:24Z",
+  "top": 10,
+  "vector_hits": 50
+}

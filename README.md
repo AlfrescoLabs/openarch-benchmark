@@ -7,7 +7,7 @@ A benchmark for [Hyland OpenArch](https://github.com/hyland/OpenArch) that anyon
 
 ## Status
 
-Version 0.3. The generator, the embeddings step, the reference deployment, the loader (it can resume a stopped load) and the measures work, and one command runs them all on one machine. The results below go up to 1 million documents. The EC2 environment as code (separate benchmark and load machines, time limit, cost estimate) is written but has not run on AWS yet, so the reference numbers on fresh EC2 machines are still to come. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
+Version 0.3. The generator, the embeddings step, the reference deployment, the loader (it can resume a stopped load) and the measures work, and one command runs them all on one machine. The results below go up to 1 million documents. The EC2 environment as code (separate benchmark and load machines, time limit, cost estimate) has run 1 million documents on fresh machines. The design is in [docs/design.md](docs/design.md). The work is tracked in issue [#1](https://github.com/AlfrescoLabs/openarch-benchmark/issues/1).
 
 ## What it measures
 
@@ -150,13 +150,48 @@ uv run oabench ec2 down --env results/ec2-a               # copies the results b
 uv run oabench ec2 leftovers                              # anything with the tag that still exists
 ```
 
-`up` creates a key pair, a security group (SSH from your address only, all traffic between the two machines) and two machines: one for Hyland OpenArch and one for the loader and the measures. Each machine shuts down after the time limit, and AWS then deletes it, so an interrupted run does not keep costing money. `run` copies the code at the current commit and the corpus, starts the deployment on the benchmark machine and the measures on the load machine in the background. `down` copies the results, the container logs and the cost of the time used to the environment folder before it deletes the machines. Add `--dry-run` to any command to print the AWS commands without running them. The step-by-step plan for the reference runs, with times and costs, is in [docs/ec2-runbook.md](docs/ec2-runbook.md).
+`up` creates a key pair, a security group (SSH from your address only, all traffic between the two machines) and two machines: one for Hyland OpenArch and one for the loader and the measures. Each machine shuts down after the time limit, and AWS then deletes it, so an interrupted run does not keep costing money. `run` copies the code at the current commit and the corpus, starts the deployment on the benchmark machine and the measures on the load machine in the background. `collect` copies the results and the container logs back (the full logs when a step failed); run it now and then during a long run, because the results on the machines are gone after the time limit. `down` collects once more and writes the cost of the time used to the environment folder before it deletes the machines. Add `--dry-run` to any command to print the AWS commands without running them. The step-by-step plan for the reference runs, with times and costs, is in [docs/ec2-runbook.md](docs/ec2-runbook.md).
 
 ## Results
 
-Two sets of results, both with seed 42: 10 thousand and 100 thousand documents on one EC2 machine (16 December 2026), and 1 million documents on a laptop (18 December 2026, [below](#1-million-documents-on-a-laptop)).
+Three sets of results, all with seed 42: 1 million documents on two EC2 machines (30 December 2026, [below](#1-million-documents-on-ec2)), 10 thousand and 100 thousand documents on one EC2 machine (16 December 2026), and 1 million documents on a laptop (18 December 2026, [below](#1-million-documents-on-a-laptop)).
 
-The results below come from versions 0.1 and 0.2, with names and titles only for full-text search (the default, see "Load and check").
+All of them load names and titles only for full-text search (the default, see "Load and check"). The 1 million EC2 run used version 0.3, the others versions 0.1 and 0.2.
+
+### 1 million documents on EC2
+
+One run with the tuned settings, 30 December 2026. A first run on 29 December on fresh machines of the same types gave the same results.
+
+- **Machines:** in eu-west-1, Ubuntu 24.04. Hyland OpenArch on an m7i.4xlarge (16 vCPU, 64 GB memory) with a 300 GB gp3 disk at its default speed (125 MB/s, 3,000 IOPS). The loader and the measures on a separate c7i.2xlarge (8 vCPU, 16 GB). The plan is in [docs/ec2-runbook.md](docs/ec2-runbook.md).
+- **Versions:** the same engine, MongoDB, OpenSearch and embedding model as below, and [deploy/settings/tuned.env](deploy/settings/tuned.env).
+- **Corpus:** the same 1 million corpus as on the laptop: 1,000,000 documents with 1,162,638 versions, 144,507 access lists, 1,488,018 text chunks with their vectors.
+- **Time and cost:** the run took 15.2 hours (load 14.0 hours, search 45 minutes, time to searchable 17 minutes) and cost 20.74 USD at on-demand list prices.
+
+#### Permission correctness
+
+No leak: 44,499 searches (36,726 in the search measure, 7,773 in the speed measure), every result checked against the oracle. Reads of single documents matched the oracle on every sampled pair (782 pairs), and every document had exactly the vectors of its latest version. Vector search left out no readable document (2,553 checks), and HXQL full-text search none either (16,163 checks).
+
+#### Load, speed and quality
+
+| | 1M on EC2 |
+| --- | --- |
+| Load, documents per second (16 writers) | 24.5, from the first document to the last (11.3 hours) |
+| Later versions per second | 24.1 |
+| HXQL latency p50 / p95, 1 user (ms) | 77 / 84 |
+| Vector latency p50 / p95, 1 user (ms) | 210 / 258 |
+| HXQL searches per second, 8 / 32 users | 100 / 180 |
+| Vector searches per second, 8 / 32 users | 34 / 54 |
+| HXQL hit@10 / MRR (title questions) | 1.00 / 0.92 |
+| Vector hit@10 / MRR (body questions) | 0.84 / 0.56 |
+| Vector index size (GB) | 38.6 (1,279,096 vectors) |
+| Time to searchable p95, idle: new document, HXQL / vector (ms) | 623 / 988 |
+
+- **The run did not pass, because of refused requests at the start of the vector questions.** The search measure runs the title questions first. When the vector questions began, the vector index was not yet in memory, and single vector searches took up to 60 seconds while it was read from the disk. After that, the engine refused every search that needed OpenSearch for 5.7 minutes, with HTTP 503 "OpenSearch is unavailable (circuit breaker open)": 5,268 of 36,726 searches. They are left out of the quality and latency numbers. With the index in memory, the same deployment then ran the speed measure up to 32 users without a single refused request. Reading a 38.6 GB index at 125 MB/s takes about 5 minutes, so a faster disk or a warm-up before the first vector searches is the first thing to try.
+- **Under a steady write load, search falls behind on these machines.** While a background batch wrote about 21 documents per second, a new document needed p50 16 seconds and p95 97 seconds until a search showed it (the write call returned in about 0.7 seconds), and the delay grew while the batch ran. A 10 thousand run on the same machine types shows the same, and the laptop does not (p95 1.4 seconds), so it does not come from the size of the index. Deletes were visible at once (p95 under 130 ms).
+- **The load is slower than on the laptop:** 24.5 documents per second against 41.4. The EC2 runs do not sample the containers yet, so the limit is not measured.
+- Compared with the laptop, vector latency at 1 user is about the same, and HXQL a little higher. The machine has 64 GB of memory, enough for the whole vector index once it is warm.
+
+The reports are in [reports/2026-12-30-ec2-1m/](reports/2026-12-30-ec2-1m/): `deployment.json`, `load.json`, `check.json`, `search.json` (with `refusals`: status, path and time of the refused requests), `speed.json` and `fresh.json`.
 
 ### 10 thousand and 100 thousand documents on EC2
 

@@ -1,0 +1,5039 @@
+{
+  "changes_per_type": 50,
+  "cleanup_s": 8.4,
+  "conditions": {
+    "idle": {
+      "delays": {
+        "delete/hxql_title": {
+          "indexed_not_found": 0,
+          "max_ms": 97.5,
+          "n": 50,
+          "p50_ms": 82.7,
+          "p95_ms": 89.7,
+          "p99_ms": 97.5,
+          "timeouts": 0
+        },
+        "delete/vector": {
+          "indexed_not_found": 0,
+          "max_ms": 96.0,
+          "n": 50,
+          "p50_ms": 83.9,
+          "p95_ms": 93.1,
+          "p99_ms": 96.0,
+          "timeouts": 0
+        },
+        "new/hxql_title": {
+          "indexed_not_found": 0,
+          "max_ms": 1312.9,
+          "n": 50,
+          "p50_ms": 592.2,
+          "p95_ms": 622.7,
+          "p99_ms": 1312.9,
+          "timeouts": 0
+        },
+        "new/vector": {
+          "indexed_not_found": 0,
+          "max_ms": 1190.5,
+          "n": 50,
+          "p50_ms": 432.5,
+          "p95_ms": 988.4,
+          "p99_ms": 1190.5,
+          "timeouts": 0
+        },
+        "version/hxql_title": {
+          "indexed_not_found": 0,
+          "max_ms": 1182.3,
+          "n": 50,
+          "p50_ms": 767.3,
+          "p95_ms": 1009.7,
+          "p99_ms": 1182.3,
+          "timeouts": 0
+        },
+        "version/hxql_title_old_gone": {
+          "indexed_not_found": 0,
+          "max_ms": 1193.3,
+          "n": 50,
+          "p50_ms": 766.0,
+          "p95_ms": 1181.2,
+          "p99_ms": 1193.3,
+          "timeouts": 0
+        },
+        "version/vector": {
+          "indexed_not_found": 0,
+          "max_ms": 1056.5,
+          "n": 50,
+          "p50_ms": 616.9,
+          "p95_ms": 1046.2,
+          "p99_ms": 1056.5,
+          "timeouts": 0
+        },
+        "version/vector_gap": {
+          "indexed_not_found": 0,
+          "max_ms": 167.2,
+          "n": 50,
+          "p50_ms": 1.4,
+          "p95_ms": 8.0,
+          "p99_ms": 167.2,
+          "timeouts": 0
+        },
+        "version/vector_old_gone": {
+          "indexed_not_found": 0,
+          "max_ms": 1060.2,
+          "n": 50,
+          "p50_ms": 613.3,
+          "p95_ms": 1056.5,
+          "p99_ms": 1060.2,
+          "timeouts": 0
+        }
+      },
+      "probes": 50,
+      "rows": [
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 90.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 96.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 616.5,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 987.8,
+              "polls": 6
+            },
+            "version/hxql_title": {
+              "ms": 1009.7,
+              "polls": 6
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1193.3,
+              "polls": 7
+            },
+            "version/vector": {
+              "ms": 1044.2,
+              "polls": 6
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1059.5,
+              "polls": 6
+            }
+          },
+          "probe": 0,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 92.5,
+            "new": 511.0,
+            "version": 510.9
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 97.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 92.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 615.5,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 988.4,
+              "polls": 6
+            },
+            "version/hxql_title": {
+              "ms": 1182.3,
+              "polls": 7
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1170.5,
+              "polls": 7
+            },
+            "version/vector": {
+              "ms": 1056.5,
+              "polls": 6
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1060.2,
+              "polls": 6
+            }
+          },
+          "probe": 1,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 90.0,
+            "new": 505.3,
+            "version": 516.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 86.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 91.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 622.0,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 988.5,
+              "polls": 6
+            },
+            "version/hxql_title": {
+              "ms": 1004.2,
+              "polls": 6
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1183.2,
+              "polls": 7
+            },
+            "version/vector": {
+              "ms": 1048.2,
+              "polls": 6
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1049.5,
+              "polls": 6
+            }
+          },
+          "probe": 2,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 98.7,
+            "new": 502.1,
+            "version": 521.4
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 87.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 92.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 615.8,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 985.0,
+              "polls": 6
+            },
+            "version/hxql_title": {
+              "ms": 1178.2,
+              "polls": 7
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1181.2,
+              "polls": 7
+            },
+            "version/vector": {
+              "ms": 1046.2,
+              "polls": 6
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1056.5,
+              "polls": 6
+            }
+          },
+          "probe": 3,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 95.9,
+            "new": 508.3,
+            "version": 512.5
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 83.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 92.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 266.6,
+              "polls": 2
+            },
+            "new/vector": {
+              "ms": 282.7,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 609.3,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 615.1,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 652.1,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 4.9,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 647.2,
+              "polls": 4
+            }
+          },
+          "probe": 4,
+          "start_s": 3.3,
+          "write_ms": {
+            "delete": 83.4,
+            "new": 500.0,
+            "version": 498.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 86.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 87.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 267.5,
+              "polls": 2
+            },
+            "new/vector": {
+              "ms": 269.0,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 600.4,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 616.4,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 647.8,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 653.3,
+              "polls": 4
+            }
+          },
+          "probe": 5,
+          "start_s": 3.3,
+          "write_ms": {
+            "delete": 82.6,
+            "new": 515.0,
+            "version": 497.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 75.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 77.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 1312.9,
+              "polls": 8
+            },
+            "new/vector": {
+              "ms": 271.6,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 259.3,
+              "polls": 2
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 256.1,
+              "polls": 2
+            },
+            "version/vector": {
+              "ms": 88.4,
+              "polls": 1
+            },
+            "version/vector_gap": {
+              "ms": 1.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 87.0,
+              "polls": 1
+            }
+          },
+          "probe": 6,
+          "start_s": 3.3,
+          "write_ms": {
+            "delete": 82.1,
+            "new": 512.5,
+            "version": 479.3
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 86.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 91.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 264.7,
+              "polls": 2
+            },
+            "new/vector": {
+              "ms": 275.6,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 623.4,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 611.1,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 657.3,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 663.1,
+              "polls": 4
+            }
+          },
+          "probe": 7,
+          "start_s": 3.3,
+          "write_ms": {
+            "delete": 84.3,
+            "new": 517.8,
+            "version": 474.8
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 81.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 82.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 441.8,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 257.8,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 616.2,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 607.6,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 647.5,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 8.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 639.5,
+              "polls": 4
+            }
+          },
+          "probe": 8,
+          "start_s": 5.4,
+          "write_ms": {
+            "delete": 79.5,
+            "new": 489.5,
+            "version": 472.2
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 82.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 87.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 440.1,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 260.6,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 609.6,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 612.8,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 631.3,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 635.9,
+              "polls": 4
+            }
+          },
+          "probe": 9,
+          "start_s": 5.4,
+          "write_ms": {
+            "delete": 79.0,
+            "new": 482.4,
+            "version": 484.9
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 81.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 86.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 435.8,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 261.8,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 612.2,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 605.3,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 639.8,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 1.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 638.4,
+              "polls": 4
+            }
+          },
+          "probe": 10,
+          "start_s": 5.4,
+          "write_ms": {
+            "delete": 82.8,
+            "new": 493.0,
+            "version": 476.3
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 84.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 83.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 1132.7,
+              "polls": 7
+            },
+            "new/vector": {
+              "ms": 1190.5,
+              "polls": 7
+            },
+            "version/hxql_title": {
+              "ms": 609.4,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 607.8,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 451.9,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 453.6,
+              "polls": 3
+            }
+          },
+          "probe": 11,
+          "start_s": 5.6,
+          "write_ms": {
+            "delete": 84.8,
+            "new": 437.1,
+            "version": 467.5
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 85.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 89.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 431.7,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 263.0,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 610.1,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 623.4,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 460.8,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 6.8,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 454.0,
+              "polls": 3
+            }
+          },
+          "probe": 12,
+          "start_s": 7.4,
+          "write_ms": {
+            "delete": 91.0,
+            "new": 496.6,
+            "version": 492.9
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 87.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 88.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 256.8,
+              "polls": 2
+            },
+            "new/vector": {
+              "ms": 261.8,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 617.9,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 622.2,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 462.5,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 4.7,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 457.8,
+              "polls": 3
+            }
+          },
+          "probe": 13,
+          "start_s": 7.4,
+          "write_ms": {
+            "delete": 88.8,
+            "new": 480.5,
+            "version": 500.9
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 89.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 86.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 250.8,
+              "polls": 2
+            },
+            "new/vector": {
+              "ms": 262.9,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 611.5,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 610.1,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 455.8,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 458.8,
+              "polls": 3
+            }
+          },
+          "probe": 14,
+          "start_s": 7.4,
+          "write_ms": {
+            "delete": 90.7,
+            "new": 478.2,
+            "version": 497.4
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 75.3,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 445.6,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 462.2,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 603.5,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 603.6,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 441.7,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 1.5,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 440.2,
+              "polls": 3
+            }
+          },
+          "probe": 15,
+          "start_s": 8.3,
+          "write_ms": {
+            "delete": 87.0,
+            "new": 488.5,
+            "version": 433.6
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 89.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 87.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 429.4,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 432.5,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 611.4,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 601.4,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 451.7,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 3.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 448.3,
+              "polls": 3
+            }
+          },
+          "probe": 16,
+          "start_s": 9.3,
+          "write_ms": {
+            "delete": 78.5,
+            "new": 483.4,
+            "version": 479.0
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 84.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 87.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 429.9,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 438.1,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 604.9,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 602.1,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 455.8,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 3.6,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 452.2,
+              "polls": 3
+            }
+          },
+          "probe": 17,
+          "start_s": 9.3,
+          "write_ms": {
+            "delete": 77.3,
+            "new": 474.1,
+            "version": 478.8
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 73.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 85.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 430.7,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 433.0,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 602.5,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 600.5,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 449.3,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 457.9,
+              "polls": 3
+            }
+          },
+          "probe": 18,
+          "start_s": 9.3,
+          "write_ms": {
+            "delete": 81.4,
+            "new": 471.1,
+            "version": 466.8
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 74.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 80.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 605.7,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 443.7,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 772.4,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 778.9,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 618.8,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 627.2,
+              "polls": 4
+            }
+          },
+          "probe": 19,
+          "start_s": 10.3,
+          "write_ms": {
+            "delete": 87.1,
+            "new": 436.6,
+            "version": 434.9
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 84.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 85.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 609.1,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 457.8,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 602.6,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 612.9,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 450.2,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 451.8,
+              "polls": 3
+            }
+          },
+          "probe": 20,
+          "start_s": 11.3,
+          "write_ms": {
+            "delete": 83.0,
+            "new": 473.6,
+            "version": 479.6
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 79.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 87.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 601.3,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 443.0,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 611.8,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 611.7,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 453.8,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 4.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 449.8,
+              "polls": 3
+            }
+          },
+          "probe": 21,
+          "start_s": 11.3,
+          "write_ms": {
+            "delete": 76.7,
+            "new": 473.4,
+            "version": 495.5
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 82.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 78.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 600.3,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 452.8,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 613.5,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 610.2,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 631.2,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 636.3,
+              "polls": 4
+            }
+          },
+          "probe": 22,
+          "start_s": 11.3,
+          "write_ms": {
+            "delete": 85.0,
+            "new": 459.5,
+            "version": 461.4
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 86.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 87.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 428.3,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 464.7,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 607.1,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 606.4,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 440.7,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 4.5,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 436.2,
+              "polls": 3
+            }
+          },
+          "probe": 23,
+          "start_s": 12.4,
+          "write_ms": {
+            "delete": 84.0,
+            "new": 455.1,
+            "version": 459.7
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 79.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 604.5,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 436.6,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 794.8,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 789.8,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 459.0,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 460.9,
+              "polls": 3
+            }
+          },
+          "probe": 24,
+          "start_s": 13.3,
+          "write_ms": {
+            "delete": 83.8,
+            "new": 508.7,
+            "version": 487.2
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 84.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 598.6,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 435.1,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 801.9,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 803.0,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 458.8,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 2.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 456.6,
+              "polls": 3
+            }
+          },
+          "probe": 25,
+          "start_s": 13.3,
+          "write_ms": {
+            "delete": 86.8,
+            "new": 487.1,
+            "version": 496.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 85.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 88.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 426.5,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 259.0,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 788.8,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 787.1,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 645.7,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 2.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 643.5,
+              "polls": 4
+            }
+          },
+          "probe": 26,
+          "start_s": 13.5,
+          "write_ms": {
+            "delete": 82.3,
+            "new": 460.9,
+            "version": 456.7
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 74.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 80.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 622.7,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 451.7,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 603.2,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 612.7,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 442.0,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 1.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 440.6,
+              "polls": 3
+            }
+          },
+          "probe": 27,
+          "start_s": 14.4,
+          "write_ms": {
+            "delete": 84.9,
+            "new": 495.1,
+            "version": 442.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 77.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 80.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 428.4,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 266.7,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 773.5,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 784.4,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 638.2,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 639.6,
+              "polls": 4
+            }
+          },
+          "probe": 28,
+          "start_s": 15.5,
+          "write_ms": {
+            "delete": 83.7,
+            "new": 485.0,
+            "version": 478.4
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 77.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 86.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 600.6,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 262.8,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 782.0,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 789.7,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 446.4,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 453.7,
+              "polls": 3
+            }
+          },
+          "probe": 29,
+          "start_s": 15.5,
+          "write_ms": {
+            "delete": 83.5,
+            "new": 469.9,
+            "version": 430.4
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 85.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 83.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 429.2,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 261.7,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 768.0,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 778.9,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 636.3,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 640.3,
+              "polls": 4
+            }
+          },
+          "probe": 30,
+          "start_s": 15.5,
+          "write_ms": {
+            "delete": 81.2,
+            "new": 494.5,
+            "version": 467.5
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 83.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 93.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 598.5,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 448.3,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 775.5,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 778.3,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 626.6,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 628.0,
+              "polls": 4
+            }
+          },
+          "probe": 31,
+          "start_s": 16.4,
+          "write_ms": {
+            "delete": 79.8,
+            "new": 441.3,
+            "version": 457.2
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 81.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 82.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 602.8,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 272.4,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 785.9,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 785.4,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 635.5,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 637.4,
+              "polls": 4
+            }
+          },
+          "probe": 32,
+          "start_s": 17.5,
+          "write_ms": {
+            "delete": 80.2,
+            "new": 442.2,
+            "version": 432.7
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 82.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 91.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 423.0,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 264.0,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 779.5,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 783.6,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 637.7,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 642.2,
+              "polls": 4
+            }
+          },
+          "probe": 33,
+          "start_s": 17.5,
+          "write_ms": {
+            "delete": 80.4,
+            "new": 475.0,
+            "version": 456.9
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 85.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 94.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 421.7,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 265.3,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 785.5,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 784.5,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 648.6,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 5.3,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 643.3,
+              "polls": 4
+            }
+          },
+          "probe": 34,
+          "start_s": 17.5,
+          "write_ms": {
+            "delete": 82.0,
+            "new": 458.3,
+            "version": 453.7
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 83.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 80.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 431.2,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 265.8,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 776.7,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 776.8,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 618.7,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 620.2,
+              "polls": 4
+            }
+          },
+          "probe": 35,
+          "start_s": 18.5,
+          "write_ms": {
+            "delete": 79.7,
+            "new": 447.2,
+            "version": 428.5
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 82.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 590.3,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 262.1,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 601.9,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 600.3,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 454.1,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 4.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 450.1,
+              "polls": 3
+            }
+          },
+          "probe": 36,
+          "start_s": 19.5,
+          "write_ms": {
+            "delete": 83.7,
+            "new": 486.9,
+            "version": 475.6
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 81.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 78.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 422.4,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 264.7,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 781.3,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 798.9,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 637.9,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 640.4,
+              "polls": 4
+            }
+          },
+          "probe": 37,
+          "start_s": 19.5,
+          "write_ms": {
+            "delete": 88.0,
+            "new": 478.4,
+            "version": 462.8
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 74.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 83.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 425.0,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 256.0,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 775.6,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 774.5,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 630.5,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 636.4,
+              "polls": 4
+            }
+          },
+          "probe": 38,
+          "start_s": 19.5,
+          "write_ms": {
+            "delete": 82.5,
+            "new": 470.9,
+            "version": 458.2
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 78.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 82.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 606.4,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 445.6,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 772.1,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 611.6,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 443.1,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 3.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 439.9,
+              "polls": 3
+            }
+          },
+          "probe": 39,
+          "start_s": 20.5,
+          "write_ms": {
+            "delete": 88.8,
+            "new": 459.0,
+            "version": 440.6
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 81.3,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 79.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 594.3,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 434.3,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 770.0,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 781.2,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 631.7,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 2.1,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 629.6,
+              "polls": 4
+            }
+          },
+          "probe": 40,
+          "start_s": 21.4,
+          "write_ms": {
+            "delete": 80.2,
+            "new": 442.1,
+            "version": 460.0
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 80.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 83.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 599.4,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 259.9,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 783.4,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 784.8,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 458.9,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 12.1,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 446.8,
+              "polls": 3
+            }
+          },
+          "probe": 41,
+          "start_s": 21.5,
+          "write_ms": {
+            "delete": 81.9,
+            "new": 457.0,
+            "version": 445.2
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 85.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 592.3,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 258.9,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 774.5,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 778.6,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 464.2,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 2.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 461.8,
+              "polls": 3
+            }
+          },
+          "probe": 42,
+          "start_s": 21.5,
+          "write_ms": {
+            "delete": 80.0,
+            "new": 462.7,
+            "version": 443.3
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 76.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 80.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 601.5,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 442.2,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 591.6,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 604.7,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 439.6,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 2.1,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 437.5,
+              "polls": 3
+            }
+          },
+          "probe": 43,
+          "start_s": 22.5,
+          "write_ms": {
+            "delete": 80.0,
+            "new": 444.3,
+            "version": 475.0
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 83.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 84.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 598.2,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 434.8,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 596.4,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 604.1,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 441.7,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 447.4,
+              "polls": 3
+            }
+          },
+          "probe": 44,
+          "start_s": 23.5,
+          "write_ms": {
+            "delete": 80.8,
+            "new": 462.9,
+            "version": 445.3
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 80.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 593.0,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 256.5,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 768.4,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 771.2,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 450.5,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 3.5,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 447.0,
+              "polls": 3
+            }
+          },
+          "probe": 45,
+          "start_s": 23.5,
+          "write_ms": {
+            "delete": 80.0,
+            "new": 482.4,
+            "version": 471.8
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 75.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 81.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 422.5,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 256.1,
+              "polls": 2
+            },
+            "version/hxql_title": {
+              "ms": 771.4,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 779.3,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 629.3,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 631.1,
+              "polls": 4
+            }
+          },
+          "probe": 46,
+          "start_s": 23.6,
+          "write_ms": {
+            "delete": 76.6,
+            "new": 444.1,
+            "version": 469.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 78.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 80.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 596.4,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 443.2,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 767.3,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 766.0,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 605.5,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 167.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 438.3,
+              "polls": 3
+            }
+          },
+          "probe": 47,
+          "start_s": 24.5,
+          "write_ms": {
+            "delete": 81.0,
+            "new": 474.7,
+            "version": 442.1
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 78.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 74.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 592.2,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 438.5,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 766.3,
+              "polls": 5
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 768.5,
+              "polls": 5
+            },
+            "version/vector": {
+              "ms": 616.9,
+              "polls": 4
+            },
+            "version/vector_gap": {
+              "ms": 3.6,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 613.3,
+              "polls": 4
+            }
+          },
+          "probe": 48,
+          "start_s": 25.5,
+          "write_ms": {
+            "delete": 78.2,
+            "new": 474.5,
+            "version": 469.4
+          }
+        },
+        {
+          "batch_running": null,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 84.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 74.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 589.7,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 436.1,
+              "polls": 3
+            },
+            "version/hxql_title": {
+              "ms": 595.2,
+              "polls": 4
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 595.8,
+              "polls": 4
+            },
+            "version/vector": {
+              "ms": 439.2,
+              "polls": 3
+            },
+            "version/vector_gap": {
+              "ms": 2.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 437.0,
+              "polls": 3
+            }
+          },
+          "probe": 49,
+          "start_s": 25.5,
+          "write_ms": {
+            "delete": 78.9,
+            "new": 458.9,
+            "version": 470.8
+          }
+        }
+      ],
+      "write_ms": {
+        "delete": {
+          "n": 50,
+          "p50_ms": 82.6,
+          "p95_ms": 92.5,
+          "p99_ms": 98.7
+        },
+        "new": {
+          "n": 50,
+          "p50_ms": 475.0,
+          "p95_ms": 512.5,
+          "p99_ms": 517.8
+        },
+        "version": {
+          "n": 50,
+          "p50_ms": 470.8,
+          "p95_ms": 512.5,
+          "p99_ms": 521.4
+        }
+      }
+    },
+    "under_load": {
+      "background": {
+        "documents": 20000,
+        "limit": 20000,
+        "per_s": 21.6,
+        "workers": 16
+      },
+      "delays": {
+        "delete/hxql_title": {
+          "indexed_not_found": 0,
+          "max_ms": 132.4,
+          "n": 50,
+          "p50_ms": 101.0,
+          "p95_ms": 116.8,
+          "p99_ms": 132.4,
+          "timeouts": 0
+        },
+        "delete/vector": {
+          "indexed_not_found": 0,
+          "max_ms": 135.8,
+          "n": 50,
+          "p50_ms": 101.7,
+          "p95_ms": 127.6,
+          "p99_ms": 135.8,
+          "timeouts": 0
+        },
+        "new/hxql_title": {
+          "indexed_not_found": 0,
+          "max_ms": 105340.4,
+          "n": 50,
+          "p50_ms": 15758.1,
+          "p95_ms": 97404.4,
+          "p99_ms": 105340.4,
+          "timeouts": 0
+        },
+        "new/vector": {
+          "indexed_not_found": 0,
+          "max_ms": 105927.1,
+          "n": 50,
+          "p50_ms": 16529.1,
+          "p95_ms": 97476.2,
+          "p99_ms": 105927.1,
+          "timeouts": 0
+        },
+        "version/hxql_title": {
+          "indexed_not_found": 0,
+          "max_ms": 109100.6,
+          "n": 50,
+          "p50_ms": 21102.5,
+          "p95_ms": 102404.2,
+          "p99_ms": 109100.6,
+          "timeouts": 0
+        },
+        "version/hxql_title_old_gone": {
+          "indexed_not_found": 0,
+          "max_ms": 109040.8,
+          "n": 50,
+          "p50_ms": 21260.2,
+          "p95_ms": 102403.7,
+          "p99_ms": 109040.8,
+          "timeouts": 0
+        },
+        "version/vector": {
+          "indexed_not_found": 0,
+          "max_ms": 109449.0,
+          "n": 50,
+          "p50_ms": 21822.3,
+          "p95_ms": 102700.6,
+          "p99_ms": 109449.0,
+          "timeouts": 0
+        },
+        "version/vector_gap": {
+          "indexed_not_found": 0,
+          "max_ms": 108144.8,
+          "n": 50,
+          "p50_ms": 2.4,
+          "p95_ms": 52502.0,
+          "p99_ms": 108144.8,
+          "timeouts": 0
+        },
+        "version/vector_old_gone": {
+          "indexed_not_found": 0,
+          "max_ms": 105052.6,
+          "n": 50,
+          "p50_ms": 15915.6,
+          "p95_ms": 102011.4,
+          "p99_ms": 105052.6,
+          "timeouts": 0
+        }
+      },
+      "probes": 50,
+      "probes_after_batch_end": 1,
+      "rows": [
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 118.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 135.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 506.7,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 1531.8,
+              "polls": 8
+            },
+            "version/hxql_title": {
+              "ms": 1321.1,
+              "polls": 7
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1320.1,
+              "polls": 7
+            },
+            "version/vector": {
+              "ms": 1434.5,
+              "polls": 7
+            },
+            "version/vector_gap": {
+              "ms": 53.6,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1380.9,
+              "polls": 7
+            }
+          },
+          "probe": 50,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 99.6,
+            "new": 671.3,
+            "version": 698.0
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 111.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 100.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 487.9,
+              "polls": 3
+            },
+            "new/vector": {
+              "ms": 1500.3,
+              "polls": 8
+            },
+            "version/hxql_title": {
+              "ms": 1381.1,
+              "polls": 7
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1486.1,
+              "polls": 8
+            },
+            "version/vector": {
+              "ms": 1446.5,
+              "polls": 7
+            },
+            "version/vector_gap": {
+              "ms": 98.8,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1347.7,
+              "polls": 7
+            }
+          },
+          "probe": 51,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 103.5,
+            "new": 693.1,
+            "version": 698.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 113.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 119.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 634.6,
+              "polls": 4
+            },
+            "new/vector": {
+              "ms": 1524.9,
+              "polls": 8
+            },
+            "version/hxql_title": {
+              "ms": 1333.6,
+              "polls": 7
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1320.0,
+              "polls": 7
+            },
+            "version/vector": {
+              "ms": 1432.3,
+              "polls": 7
+            },
+            "version/vector_gap": {
+              "ms": 46.8,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1385.5,
+              "polls": 7
+            }
+          },
+          "probe": 52,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 98.8,
+            "new": 677.1,
+            "version": 707.9
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 132.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 130.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 1474.4,
+              "polls": 8
+            },
+            "new/vector": {
+              "ms": 1375.3,
+              "polls": 7
+            },
+            "version/hxql_title": {
+              "ms": 1479.4,
+              "polls": 8
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 1482.8,
+              "polls": 8
+            },
+            "version/vector": {
+              "ms": 1374.5,
+              "polls": 7
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1463.6,
+              "polls": 7
+            }
+          },
+          "probe": 53,
+          "start_s": 0.0,
+          "write_ms": {
+            "delete": 124.1,
+            "new": 708.5,
+            "version": 743.6
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 105.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 100.6,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 2134.2,
+              "polls": 12
+            },
+            "new/vector": {
+              "ms": 2118.7,
+              "polls": 11
+            },
+            "version/hxql_title": {
+              "ms": 2311.8,
+              "polls": 12
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 2354.0,
+              "polls": 12
+            },
+            "version/vector": {
+              "ms": 2289.4,
+              "polls": 11
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 2424.7,
+              "polls": 12
+            }
+          },
+          "probe": 54,
+          "start_s": 4.6,
+          "write_ms": {
+            "delete": 97.1,
+            "new": 653.9,
+            "version": 773.7
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 104.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 103.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 2111.1,
+              "polls": 12
+            },
+            "new/vector": {
+              "ms": 2106.5,
+              "polls": 11
+            },
+            "version/hxql_title": {
+              "ms": 2399.6,
+              "polls": 12
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 2335.0,
+              "polls": 12
+            },
+            "version/vector": {
+              "ms": 2477.4,
+              "polls": 12
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 2566.2,
+              "polls": 12
+            }
+          },
+          "probe": 55,
+          "start_s": 4.6,
+          "write_ms": {
+            "delete": 98.6,
+            "new": 640.2,
+            "version": 654.3
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 107.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 100.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 2120.8,
+              "polls": 12
+            },
+            "new/vector": {
+              "ms": 2115.3,
+              "polls": 11
+            },
+            "version/hxql_title": {
+              "ms": 2380.3,
+              "polls": 12
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 2396.6,
+              "polls": 12
+            },
+            "version/vector": {
+              "ms": 7598.0,
+              "polls": 37
+            },
+            "version/vector_gap": {
+              "ms": 5323.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 2274.8,
+              "polls": 11
+            }
+          },
+          "probe": 56,
+          "start_s": 4.6,
+          "write_ms": {
+            "delete": 102.4,
+            "new": 652.2,
+            "version": 747.9
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 100.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 97.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 2194.7,
+              "polls": 12
+            },
+            "new/vector": {
+              "ms": 2130.3,
+              "polls": 11
+            },
+            "version/hxql_title": {
+              "ms": 3308.9,
+              "polls": 17
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 3286.2,
+              "polls": 17
+            },
+            "version/vector": {
+              "ms": 3241.6,
+              "polls": 16
+            },
+            "version/vector_gap": {
+              "ms": 889.1,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 2352.5,
+              "polls": 11
+            }
+          },
+          "probe": 57,
+          "start_s": 4.6,
+          "write_ms": {
+            "delete": 91.3,
+            "new": 644.8,
+            "version": 792.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 102.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 100.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 2883.9,
+              "polls": 16
+            },
+            "new/vector": {
+              "ms": 2508.7,
+              "polls": 13
+            },
+            "version/hxql_title": {
+              "ms": 3766.6,
+              "polls": 20
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 3812.8,
+              "polls": 20
+            },
+            "version/vector": {
+              "ms": 3836.0,
+              "polls": 19
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 3857.1,
+              "polls": 19
+            }
+          },
+          "probe": 58,
+          "start_s": 10.7,
+          "write_ms": {
+            "delete": 99.9,
+            "new": 724.9,
+            "version": 776.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 93.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 99.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 2861.4,
+              "polls": 16
+            },
+            "new/vector": {
+              "ms": 2515.4,
+              "polls": 13
+            },
+            "version/hxql_title": {
+              "ms": 3833.3,
+              "polls": 20
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 3900.5,
+              "polls": 21
+            },
+            "version/vector": {
+              "ms": 3909.4,
+              "polls": 19
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 4022.4,
+              "polls": 20
+            }
+          },
+          "probe": 59,
+          "start_s": 10.7,
+          "write_ms": {
+            "delete": 101.3,
+            "new": 719.3,
+            "version": 730.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 112.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 99.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 3283.5,
+              "polls": 18
+            },
+            "new/vector": {
+              "ms": 3312.2,
+              "polls": 17
+            },
+            "version/hxql_title": {
+              "ms": 4351.1,
+              "polls": 23
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 4271.3,
+              "polls": 23
+            },
+            "version/vector": {
+              "ms": 4361.4,
+              "polls": 22
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 4402.6,
+              "polls": 22
+            }
+          },
+          "probe": 60,
+          "start_s": 11.6,
+          "write_ms": {
+            "delete": 102.6,
+            "new": 673.5,
+            "version": 793.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 104.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 109.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 3941.7,
+              "polls": 21
+            },
+            "new/vector": {
+              "ms": 4006.2,
+              "polls": 20
+            },
+            "version/hxql_title": {
+              "ms": 7463.8,
+              "polls": 40
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 7498.8,
+              "polls": 40
+            },
+            "version/vector": {
+              "ms": 6396.9,
+              "polls": 32
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 6504.5,
+              "polls": 33
+            }
+          },
+          "probe": 61,
+          "start_s": 15.9,
+          "write_ms": {
+            "delete": 100.9,
+            "new": 751.0,
+            "version": 774.6
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 98.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 104.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 6330.8,
+              "polls": 35
+            },
+            "new/vector": {
+              "ms": 6481.3,
+              "polls": 33
+            },
+            "version/hxql_title": {
+              "ms": 6220.9,
+              "polls": 32
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 6182.2,
+              "polls": 32
+            },
+            "version/vector": {
+              "ms": 5289.2,
+              "polls": 26
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 5355.4,
+              "polls": 26
+            }
+          },
+          "probe": 62,
+          "start_s": 18.8,
+          "write_ms": {
+            "delete": 97.1,
+            "new": 674.6,
+            "version": 694.0
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 94.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 102.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 7329.4,
+              "polls": 40
+            },
+            "new/vector": {
+              "ms": 7387.4,
+              "polls": 37
+            },
+            "version/hxql_title": {
+              "ms": 6240.3,
+              "polls": 32
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 6285.7,
+              "polls": 32
+            },
+            "version/vector": {
+              "ms": 6393.8,
+              "polls": 31
+            },
+            "version/vector_gap": {
+              "ms": 57.2,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 6336.6,
+              "polls": 31
+            }
+          },
+          "probe": 63,
+          "start_s": 18.9,
+          "write_ms": {
+            "delete": 100.7,
+            "new": 701.0,
+            "version": 748.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 106.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 103.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 7154.3,
+              "polls": 39
+            },
+            "new/vector": {
+              "ms": 7186.2,
+              "polls": 36
+            },
+            "version/hxql_title": {
+              "ms": 6436.7,
+              "polls": 34
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 6540.5,
+              "polls": 34
+            },
+            "version/vector": {
+              "ms": 6526.5,
+              "polls": 32
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 6673.3,
+              "polls": 33
+            }
+          },
+          "probe": 64,
+          "start_s": 21.0,
+          "write_ms": {
+            "delete": 92.5,
+            "new": 687.1,
+            "version": 681.4
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 95.3,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 98.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 6476.3,
+              "polls": 34
+            },
+            "new/vector": {
+              "ms": 6763.2,
+              "polls": 33
+            },
+            "version/hxql_title": {
+              "ms": 8358.3,
+              "polls": 44
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 8361.7,
+              "polls": 44
+            },
+            "version/vector": {
+              "ms": 63083.8,
+              "polls": 317
+            },
+            "version/vector_gap": {
+              "ms": 55370.8,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 7713.0,
+              "polls": 38
+            }
+          },
+          "probe": 65,
+          "start_s": 28.7,
+          "write_ms": {
+            "delete": 129.2,
+            "new": 719.2,
+            "version": 628.2
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 107.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 94.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 6486.8,
+              "polls": 35
+            },
+            "new/vector": {
+              "ms": 6970.4,
+              "polls": 35
+            },
+            "version/hxql_title": {
+              "ms": 9220.6,
+              "polls": 48
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 9203.8,
+              "polls": 48
+            },
+            "version/vector": {
+              "ms": 12642.9,
+              "polls": 62
+            },
+            "version/vector_gap": {
+              "ms": 4085.9,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 8557.0,
+              "polls": 42
+            }
+          },
+          "probe": 66,
+          "start_s": 32.7,
+          "write_ms": {
+            "delete": 96.5,
+            "new": 702.3,
+            "version": 673.7
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 98.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 109.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 7039.9,
+              "polls": 38
+            },
+            "new/vector": {
+              "ms": 7231.5,
+              "polls": 36
+            },
+            "version/hxql_title": {
+              "ms": 9343.0,
+              "polls": 50
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 9345.8,
+              "polls": 49
+            },
+            "version/vector": {
+              "ms": 8773.3,
+              "polls": 43
+            },
+            "version/vector_gap": {
+              "ms": 25.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 8747.9,
+              "polls": 43
+            }
+          },
+          "probe": 67,
+          "start_s": 34.4,
+          "write_ms": {
+            "delete": 96.7,
+            "new": 700.3,
+            "version": 671.4
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 84.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 98.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 8207.1,
+              "polls": 44
+            },
+            "new/vector": {
+              "ms": 8449.3,
+              "polls": 42
+            },
+            "version/hxql_title": {
+              "ms": 9177.8,
+              "polls": 49
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 9238.5,
+              "polls": 50
+            },
+            "version/vector": {
+              "ms": 8529.1,
+              "polls": 43
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 8612.3,
+              "polls": 43
+            }
+          },
+          "probe": 68,
+          "start_s": 36.4,
+          "write_ms": {
+            "delete": 96.6,
+            "new": 611.9,
+            "version": 757.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 116.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 110.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 9802.2,
+              "polls": 55
+            },
+            "new/vector": {
+              "ms": 9069.8,
+              "polls": 47
+            },
+            "version/hxql_title": {
+              "ms": 10885.5,
+              "polls": 60
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 10907.7,
+              "polls": 59
+            },
+            "version/vector": {
+              "ms": 11399.6,
+              "polls": 57
+            },
+            "version/vector_gap": {
+              "ms": 104.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 11295.6,
+              "polls": 56
+            }
+          },
+          "probe": 69,
+          "start_s": 52.2,
+          "write_ms": {
+            "delete": 93.8,
+            "new": 658.1,
+            "version": 646.2
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 93.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 93.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 8933.9,
+              "polls": 50
+            },
+            "new/vector": {
+              "ms": 9449.6,
+              "polls": 49
+            },
+            "version/hxql_title": {
+              "ms": 11158.3,
+              "polls": 61
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 11131.9,
+              "polls": 60
+            },
+            "version/vector": {
+              "ms": 11712.1,
+              "polls": 59
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 11719.4,
+              "polls": 59
+            }
+          },
+          "probe": 70,
+          "start_s": 53.9,
+          "write_ms": {
+            "delete": 113.1,
+            "new": 652.2,
+            "version": 661.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 92.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 101.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 9655.2,
+              "polls": 54
+            },
+            "new/vector": {
+              "ms": 9067.6,
+              "polls": 47
+            },
+            "version/hxql_title": {
+              "ms": 12121.8,
+              "polls": 66
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 12143.1,
+              "polls": 66
+            },
+            "version/vector": {
+              "ms": 11549.4,
+              "polls": 58
+            },
+            "version/vector_gap": {
+              "ms": 168.5,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 11380.9,
+              "polls": 57
+            }
+          },
+          "probe": 71,
+          "start_s": 55.3,
+          "write_ms": {
+            "delete": 94.2,
+            "new": 628.8,
+            "version": 685.3
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 105.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 107.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 11842.3,
+              "polls": 66
+            },
+            "new/vector": {
+              "ms": 12394.5,
+              "polls": 64
+            },
+            "version/hxql_title": {
+              "ms": 14854.9,
+              "polls": 78
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 14846.9,
+              "polls": 78
+            },
+            "version/vector": {
+              "ms": 14584.8,
+              "polls": 71
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 14612.2,
+              "polls": 72
+            }
+          },
+          "probe": 72,
+          "start_s": 74.6,
+          "write_ms": {
+            "delete": 104.7,
+            "new": 623.2,
+            "version": 871.3
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 105.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 110.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 12783.7,
+              "polls": 71
+            },
+            "new/vector": {
+              "ms": 13391.9,
+              "polls": 69
+            },
+            "version/hxql_title": {
+              "ms": 16152.9,
+              "polls": 86
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 16104.6,
+              "polls": 85
+            },
+            "version/vector": {
+              "ms": 15771.3,
+              "polls": 78
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 15915.6,
+              "polls": 78
+            }
+          },
+          "probe": 73,
+          "start_s": 76.6,
+          "write_ms": {
+            "delete": 87.2,
+            "new": 714.7,
+            "version": 686.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 93.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 92.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 13618.4,
+              "polls": 76
+            },
+            "new/vector": {
+              "ms": 14230.1,
+              "polls": 73
+            },
+            "version/hxql_title": {
+              "ms": 16104.4,
+              "polls": 86
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 16112.2,
+              "polls": 85
+            },
+            "version/vector": {
+              "ms": 15741.4,
+              "polls": 78
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 15758.3,
+              "polls": 78
+            }
+          },
+          "probe": 74,
+          "start_s": 77.9,
+          "write_ms": {
+            "delete": 108.1,
+            "new": 658.3,
+            "version": 684.4
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 97.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 102.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 15758.1,
+              "polls": 85
+            },
+            "new/vector": {
+              "ms": 16529.1,
+              "polls": 83
+            },
+            "version/hxql_title": {
+              "ms": 21102.5,
+              "polls": 110
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 21260.2,
+              "polls": 111
+            },
+            "version/vector": {
+              "ms": 21012.5,
+              "polls": 103
+            },
+            "version/vector_gap": {
+              "ms": 965.1,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 20047.4,
+              "polls": 98
+            }
+          },
+          "probe": 75,
+          "start_s": 100.2,
+          "write_ms": {
+            "delete": 123.7,
+            "new": 755.7,
+            "version": 657.4
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 92.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 106.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 16869.2,
+              "polls": 92
+            },
+            "new/vector": {
+              "ms": 16820.1,
+              "polls": 85
+            },
+            "version/hxql_title": {
+              "ms": 21867.3,
+              "polls": 114
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 21874.6,
+              "polls": 114
+            },
+            "version/vector": {
+              "ms": 21822.3,
+              "polls": 106
+            },
+            "version/vector_gap": {
+              "ms": 29.5,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 21792.8,
+              "polls": 106
+            }
+          },
+          "probe": 76,
+          "start_s": 103.3,
+          "write_ms": {
+            "delete": 97.4,
+            "new": 661.6,
+            "version": 666.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 92.2,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 124.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 16698.0,
+              "polls": 92
+            },
+            "new/vector": {
+              "ms": 17694.1,
+              "polls": 90
+            },
+            "version/hxql_title": {
+              "ms": 23011.1,
+              "polls": 119
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 22939.0,
+              "polls": 119
+            },
+            "version/vector": {
+              "ms": 22844.4,
+              "polls": 112
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 22942.5,
+              "polls": 113
+            }
+          },
+          "probe": 77,
+          "start_s": 107.5,
+          "write_ms": {
+            "delete": 103.2,
+            "new": 654.0,
+            "version": 717.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 104.3,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 98.9,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 17933.2,
+              "polls": 98
+            },
+            "new/vector": {
+              "ms": 17842.3,
+              "polls": 90
+            },
+            "version/hxql_title": {
+              "ms": 23938.7,
+              "polls": 124
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 24050.9,
+              "polls": 125
+            },
+            "version/vector": {
+              "ms": 23808.7,
+              "polls": 117
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 23875.0,
+              "polls": 116
+            }
+          },
+          "probe": 78,
+          "start_s": 109.4,
+          "write_ms": {
+            "delete": 95.7,
+            "new": 654.9,
+            "version": 742.5
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 107.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 121.5,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 23997.1,
+              "polls": 131
+            },
+            "new/vector": {
+              "ms": 23756.7,
+              "polls": 121
+            },
+            "version/hxql_title": {
+              "ms": 29084.1,
+              "polls": 153
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 29219.6,
+              "polls": 153
+            },
+            "version/vector": {
+              "ms": 29148.8,
+              "polls": 142
+            },
+            "version/vector_gap": {
+              "ms": 57.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 29091.4,
+              "polls": 141
+            }
+          },
+          "probe": 79,
+          "start_s": 139.4,
+          "write_ms": {
+            "delete": 109.3,
+            "new": 750.4,
+            "version": 671.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 101.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 100.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 23902.7,
+              "polls": 131
+            },
+            "new/vector": {
+              "ms": 23883.5,
+              "polls": 121
+            },
+            "version/hxql_title": {
+              "ms": 30200.2,
+              "polls": 158
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 30143.3,
+              "polls": 156
+            },
+            "version/vector": {
+              "ms": 30187.0,
+              "polls": 146
+            },
+            "version/vector_gap": {
+              "ms": 81.6,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 30105.4,
+              "polls": 145
+            }
+          },
+          "probe": 80,
+          "start_s": 143.5,
+          "write_ms": {
+            "delete": 105.5,
+            "new": 697.1,
+            "version": 698.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 98.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 127.6,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 25852.2,
+              "polls": 140
+            },
+            "new/vector": {
+              "ms": 24634.2,
+              "polls": 123
+            },
+            "version/hxql_title": {
+              "ms": 31286.7,
+              "polls": 166
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 31240.5,
+              "polls": 164
+            },
+            "version/vector": {
+              "ms": 55847.1,
+              "polls": 278
+            },
+            "version/vector_gap": {
+              "ms": 24600.7,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 31246.4,
+              "polls": 153
+            }
+          },
+          "probe": 81,
+          "start_s": 149.8,
+          "write_ms": {
+            "delete": 95.4,
+            "new": 1758.6,
+            "version": 724.9
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 94.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 98.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 24942.8,
+              "polls": 134
+            },
+            "new/vector": {
+              "ms": 35170.2,
+              "polls": 174
+            },
+            "version/hxql_title": {
+              "ms": 32085.9,
+              "polls": 173
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 32091.3,
+              "polls": 172
+            },
+            "version/vector": {
+              "ms": 32045.0,
+              "polls": 160
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 32134.6,
+              "polls": 161
+            }
+          },
+          "probe": 82,
+          "start_s": 152.8,
+          "write_ms": {
+            "delete": 96.1,
+            "new": 675.5,
+            "version": 768.2
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 106.3,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 118.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 31874.6,
+              "polls": 174
+            },
+            "new/vector": {
+              "ms": 31862.5,
+              "polls": 160
+            },
+            "version/hxql_title": {
+              "ms": 37591.0,
+              "polls": 203
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 37612.2,
+              "polls": 201
+            },
+            "version/vector": {
+              "ms": 37369.6,
+              "polls": 186
+            },
+            "version/vector_gap": {
+              "ms": 74.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 37295.2,
+              "polls": 185
+            }
+          },
+          "probe": 83,
+          "start_s": 193.9,
+          "write_ms": {
+            "delete": 112.2,
+            "new": 766.4,
+            "version": 654.7
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 103.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 114.2,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 32974.8,
+              "polls": 180
+            },
+            "new/vector": {
+              "ms": 32905.5,
+              "polls": 167
+            },
+            "version/hxql_title": {
+              "ms": 39484.1,
+              "polls": 212
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 39550.2,
+              "polls": 212
+            },
+            "version/vector": {
+              "ms": 39306.3,
+              "polls": 195
+            },
+            "version/vector_gap": {
+              "ms": 9.3,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 39297.0,
+              "polls": 195
+            }
+          },
+          "probe": 84,
+          "start_s": 199.1,
+          "write_ms": {
+            "delete": 95.0,
+            "new": 741.8,
+            "version": 665.5
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 96.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 93.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 36171.8,
+              "polls": 196
+            },
+            "new/vector": {
+              "ms": 36051.6,
+              "polls": 181
+            },
+            "version/hxql_title": {
+              "ms": 44730.1,
+              "polls": 242
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 44679.3,
+              "polls": 239
+            },
+            "version/vector": {
+              "ms": 44398.2,
+              "polls": 222
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 44488.3,
+              "polls": 222
+            }
+          },
+          "probe": 85,
+          "start_s": 221.7,
+          "write_ms": {
+            "delete": 98.4,
+            "new": 633.9,
+            "version": 746.3
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 104.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 92.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 39359.1,
+              "polls": 212
+            },
+            "new/vector": {
+              "ms": 52636.6,
+              "polls": 263
+            },
+            "version/hxql_title": {
+              "ms": 47820.4,
+              "polls": 257
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 47867.3,
+              "polls": 255
+            },
+            "version/vector": {
+              "ms": 47412.9,
+              "polls": 236
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 47426.4,
+              "polls": 236
+            }
+          },
+          "probe": 86,
+          "start_s": 233.0,
+          "write_ms": {
+            "delete": 96.8,
+            "new": 673.9,
+            "version": 714.5
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 108.7,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 101.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 44628.9,
+              "polls": 243
+            },
+            "new/vector": {
+              "ms": 45221.0,
+              "polls": 227
+            },
+            "version/hxql_title": {
+              "ms": 54367.5,
+              "polls": 289
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 54401.9,
+              "polls": 287
+            },
+            "version/vector": {
+              "ms": 54867.6,
+              "polls": 269
+            },
+            "version/vector_gap": {
+              "ms": 18.8,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 54848.8,
+              "polls": 270
+            }
+          },
+          "probe": 87,
+          "start_s": 264.8,
+          "write_ms": {
+            "delete": 102.3,
+            "new": 663.5,
+            "version": 640.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 95.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 97.3,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 45763.1,
+              "polls": 249
+            },
+            "new/vector": {
+              "ms": 46427.9,
+              "polls": 233
+            },
+            "version/hxql_title": {
+              "ms": 56314.1,
+              "polls": 302
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 56148.8,
+              "polls": 297
+            },
+            "version/vector": {
+              "ms": 56828.4,
+              "polls": 280
+            },
+            "version/vector_gap": {
+              "ms": 51.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 56777.0,
+              "polls": 281
+            }
+          },
+          "probe": 88,
+          "start_s": 273.0,
+          "write_ms": {
+            "delete": 107.9,
+            "new": 625.3,
+            "version": 745.0
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 97.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 98.4,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 53157.6,
+              "polls": 285
+            },
+            "new/vector": {
+              "ms": 52365.2,
+              "polls": 259
+            },
+            "version/hxql_title": {
+              "ms": 61090.5,
+              "polls": 330
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 61090.3,
+              "polls": 327
+            },
+            "version/vector": {
+              "ms": 60712.3,
+              "polls": 303
+            },
+            "version/vector_gap": {
+              "ms": 99.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 60613.3,
+              "polls": 302
+            }
+          },
+          "probe": 89,
+          "start_s": 303.8,
+          "write_ms": {
+            "delete": 103.1,
+            "new": 696.3,
+            "version": 756.1
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 95.8,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 102.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 57931.6,
+              "polls": 312
+            },
+            "new/vector": {
+              "ms": 57387.9,
+              "polls": 285
+            },
+            "version/hxql_title": {
+              "ms": 67361.4,
+              "polls": 362
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 67377.6,
+              "polls": 361
+            },
+            "version/vector": {
+              "ms": 67104.3,
+              "polls": 334
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 67186.5,
+              "polls": 333
+            }
+          },
+          "probe": 90,
+          "start_s": 334.7,
+          "write_ms": {
+            "delete": 96.7,
+            "new": 737.4,
+            "version": 650.0
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 109.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 95.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 61198.3,
+              "polls": 331
+            },
+            "new/vector": {
+              "ms": 61818.9,
+              "polls": 309
+            },
+            "version/hxql_title": {
+              "ms": 72818.9,
+              "polls": 392
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 72712.3,
+              "polls": 389
+            },
+            "version/vector": {
+              "ms": 73324.5,
+              "polls": 365
+            },
+            "version/vector_gap": {
+              "ms": 52502.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 20822.5,
+              "polls": 102
+            }
+          },
+          "probe": 91,
+          "start_s": 366.4,
+          "write_ms": {
+            "delete": 96.2,
+            "new": 708.0,
+            "version": 674.6
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 112.0,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 110.0,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 63160.2,
+              "polls": 343
+            },
+            "new/vector": {
+              "ms": 63912.5,
+              "polls": 320
+            },
+            "version/hxql_title": {
+              "ms": 75638.0,
+              "polls": 408
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 75664.9,
+              "polls": 404
+            },
+            "version/vector": {
+              "ms": 75171.9,
+              "polls": 374
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 75292.3,
+              "polls": 375
+            }
+          },
+          "probe": 92,
+          "start_s": 377.8,
+          "write_ms": {
+            "delete": 99.0,
+            "new": 673.5,
+            "version": 697.2
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 100.5,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 103.7,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 71310.9,
+              "polls": 383
+            },
+            "new/vector": {
+              "ms": 72948.7,
+              "polls": 364
+            },
+            "version/hxql_title": {
+              "ms": 81920.8,
+              "polls": 444
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 81993.0,
+              "polls": 439
+            },
+            "version/vector": {
+              "ms": 81369.4,
+              "polls": 405
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 81471.8,
+              "polls": 406
+            }
+          },
+          "probe": 93,
+          "start_s": 419.0,
+          "write_ms": {
+            "delete": 91.8,
+            "new": 690.8,
+            "version": 644.8
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 90.3,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 95.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 77655.0,
+              "polls": 420
+            },
+            "new/vector": {
+              "ms": 78098.2,
+              "polls": 392
+            },
+            "version/hxql_title": {
+              "ms": 90559.4,
+              "polls": 485
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 90626.8,
+              "polls": 482
+            },
+            "version/vector": {
+              "ms": 90572.2,
+              "polls": 447
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 90591.9,
+              "polls": 448
+            }
+          },
+          "probe": 94,
+          "start_s": 461.0,
+          "write_ms": {
+            "delete": 100.9,
+            "new": 636.6,
+            "version": 670.7
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 93.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 102.6,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 82880.2,
+              "polls": 450
+            },
+            "new/vector": {
+              "ms": 83164.7,
+              "polls": 414
+            },
+            "version/hxql_title": {
+              "ms": 99920.2,
+              "polls": 534
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 99844.6,
+              "polls": 531
+            },
+            "version/vector": {
+              "ms": 99828.3,
+              "polls": 492
+            },
+            "version/vector_gap": {
+              "ms": 73.6,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 99754.7,
+              "polls": 492
+            }
+          },
+          "probe": 95,
+          "start_s": 503.1,
+          "write_ms": {
+            "delete": 100.6,
+            "new": 720.2,
+            "version": 666.4
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 96.4,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 94.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 86824.0,
+              "polls": 469
+            },
+            "new/vector": {
+              "ms": 87100.0,
+              "polls": 435
+            },
+            "version/hxql_title": {
+              "ms": 102352.3,
+              "polls": 546
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 102373.3,
+              "polls": 542
+            },
+            "version/vector": {
+              "ms": 101929.4,
+              "polls": 505
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 102011.4,
+              "polls": 503
+            }
+          },
+          "probe": 96,
+          "start_s": 518.6,
+          "write_ms": {
+            "delete": 94.5,
+            "new": 690.6,
+            "version": 715.6
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 108.1,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 103.8,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 97404.4,
+              "polls": 522
+            },
+            "new/vector": {
+              "ms": 97476.2,
+              "polls": 484
+            },
+            "version/hxql_title": {
+              "ms": 104572.1,
+              "polls": 567
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 104636.6,
+              "polls": 564
+            },
+            "version/vector": {
+              "ms": 104978.0,
+              "polls": 524
+            },
+            "version/vector_gap": {
+              "ms": 0.0,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 105052.6,
+              "polls": 525
+            }
+          },
+          "probe": 97,
+          "start_s": 575.1,
+          "write_ms": {
+            "delete": 90.6,
+            "new": 675.1,
+            "version": 666.9
+          }
+        },
+        {
+          "batch_running": true,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 89.6,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 93.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 103076.6,
+              "polls": 556
+            },
+            "new/vector": {
+              "ms": 103921.3,
+              "polls": 518
+            },
+            "version/hxql_title": {
+              "ms": 109100.6,
+              "polls": 602
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 109040.8,
+              "polls": 596
+            },
+            "version/vector": {
+              "ms": 109449.0,
+              "polls": 553
+            },
+            "version/vector_gap": {
+              "ms": 108144.8,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 1304.2,
+              "polls": 7
+            }
+          },
+          "probe": 98,
+          "start_s": 631.2,
+          "write_ms": {
+            "delete": 90.5,
+            "new": 702.9,
+            "version": 656.0
+          }
+        },
+        {
+          "batch_running": false,
+          "delays": {
+            "delete/hxql_title": {
+              "ms": 79.9,
+              "polls": 1
+            },
+            "delete/vector": {
+              "ms": 84.1,
+              "polls": 1
+            },
+            "new/hxql_title": {
+              "ms": 105340.4,
+              "polls": 577
+            },
+            "new/vector": {
+              "ms": 105927.1,
+              "polls": 533
+            },
+            "version/hxql_title": {
+              "ms": 102404.2,
+              "polls": 579
+            },
+            "version/hxql_title_old_gone": {
+              "ms": 102403.7,
+              "polls": 576
+            },
+            "version/vector": {
+              "ms": 102700.6,
+              "polls": 538
+            },
+            "version/vector_gap": {
+              "ms": 2.4,
+              "polls": 0
+            },
+            "version/vector_old_gone": {
+              "ms": 102698.2,
+              "polls": 538
+            }
+          },
+          "probe": 99,
+          "start_s": 687.7,
+          "write_ms": {
+            "delete": 79.6,
+            "new": 723.4,
+            "version": 581.0
+          }
+        }
+      ],
+      "write_ms": {
+        "delete": {
+          "n": 50,
+          "p50_ms": 98.8,
+          "p95_ms": 123.7,
+          "p99_ms": 129.2
+        },
+        "new": {
+          "n": 50,
+          "p50_ms": 687.1,
+          "p95_ms": 755.7,
+          "p99_ms": 1758.6
+        },
+        "version": {
+          "n": 50,
+          "p50_ms": 697.2,
+          "p95_ms": 792.1,
+          "p99_ms": 871.3
+        }
+      }
+    }
+  },
+  "indexed_not_found": 0,
+  "large_timeouts": 0,
+  "parallel": 4,
+  "poll_pause_ms": 100.0,
+  "reader": "bram.hart",
+  "refused": 0,
+  "result": "PASS",
+  "root": "/oabench-fresh-1798666836",
+  "timeout_s": 600.0,
+  "timeouts": 0
+}

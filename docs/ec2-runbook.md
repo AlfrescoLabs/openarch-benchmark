@@ -1,12 +1,11 @@
 # Run the benchmark on Amazon EC2
 
-This is the plan for the reference runs on fresh EC2 machines, written so that anyone can run them. The `oabench ec2`
-commands are tested with a fake AWS client only: they have not run on AWS yet. If a step fails, please open an
-issue with the output.
+This is the plan for the reference runs on fresh EC2 machines, written so that anyone can run them. It ran end to
+end on AWS in December 2026 (two 1 million runs and two 10 thousand runs). If a step fails, please open an issue
+with the output.
 
-The published results so far come from one EC2 machine with the load client on it (10 thousand and 100 thousand
-documents) and from one laptop (1 million documents). This plan uses two machines, so the load client does not take
-resources from Hyland OpenArch.
+The 1 million results in the README come from this plan. The older results come from one EC2 machine with the load
+client on it (10 thousand and 100 thousand documents) and from one laptop (1 million documents).
 
 ## What you need
 
@@ -38,7 +37,7 @@ Region `eu-west-1`, Ubuntu 24.04 (the current Canonical image, resolved at `up` 
 ```bash
 git clone https://github.com/AlfrescoLabs/openarch-benchmark.git
 cd openarch-benchmark
-git checkout v0.3.0
+git checkout v0.3.1
 ```
 
 `ec2 run` copies the current commit to the machines and refuses a working tree with changes, so the report always
@@ -91,11 +90,11 @@ Each run copies the code and the corpus, starts a fresh deployment on the benchm
 check, search, speed and time to searchable on the load machine in the background. Your computer can sleep or go
 offline meanwhile. A second run waits for the first to end and removes its deployment first.
 
-Expected time at 1 million documents, from the laptop run: the corpus copy depends on your upload speed (7.7 GB),
-the load about 7 hours, check a few minutes, search about 2 hours, speed a few minutes. Time to searchable is not
-timed yet at this size; its background batch writes at most 20 thousand documents, so plan up to one hour. Plan
-about 11 hours per run, so set `HOURS=30` in `deploy/ec2.env` before `up` for two runs. At 10 thousand documents a
-run takes about 30 minutes.
+Measured time at 1 million documents with these machines: the corpus copy depends on your upload speed (7.7 GB; 5
+minutes to 1.5 hours in our runs), the load 14 hours (24.5 documents per second), check 4 minutes, search 45
+minutes, speed 4 minutes, time to searchable 17 minutes: about 15.5 hours per run. One run fits in `HOURS=20`; for
+two runs on the same machines, set `HOURS=36` in `deploy/ec2.env` before `up`. At 10 thousand documents a run takes
+about 30 minutes.
 
 A stopped load resumes by itself, up to three times.
 
